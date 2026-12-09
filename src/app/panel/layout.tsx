@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { brand } from "@/config/brand";
+import { requirePanelAccess, canManageTeam } from "@/lib/gate";
+import { roleLabels } from "@/lib/validation";
+import { waLink } from "@/lib/whatsapp";
+
+export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  const { active, user } = await requirePanelAccess();
+  const support = brand.supportWhatsapp
+    ? waLink(`Hola, soy ${user.email} de ${active.org_name} y necesito ayuda con ${brand.name}.`, brand.supportWhatsapp)
+    : null;
+
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-10 bg-asfalto text-white">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
+          <Link href="/panel" className="font-titulo text-lg font-bold">{brand.name}<span className="text-senal">.</span></Link>
+          <nav className="flex flex-1 items-center gap-1 text-sm">
+            <Link href="/panel" className="rounded-md px-3 py-2 hover:bg-white/10">Inicio</Link>
+            {canManageTeam(active.role) && <Link href="/panel/equipo" className="rounded-md px-3 py-2 hover:bg-white/10">Equipo</Link>}
+          </nav>
+          <form action="/auth/salir" method="post">
+            <button className="min-h-11 rounded-md px-3 text-sm hover:bg-white/10">Salir</button>
+          </form>
+        </div>
+      </header>
+      <div className="mx-auto max-w-5xl px-4 py-6">
+        <p className="mb-4 text-sm text-niebla">
+          {active.org_name} · {roleLabels[active.role]}
+          {support && <> · <a className="text-enlace underline" href={support} target="_blank" rel="noopener">Soporte por WhatsApp</a></>}
+        </p>
+        {children}
+      </div>
+    </div>
+  );
+}

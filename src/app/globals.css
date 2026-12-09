@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Solo tokens del sistema de diseño (definición de terminado de la spec). */
+@theme inline {
+  --color-asfalto: var(--g-asfalto);
+  --color-grafito: var(--g-grafito);
+  --color-niebla: var(--g-niebla);
+  --color-borde-fuerte: var(--g-borde-fuerte);
+  --color-borde: var(--g-borde);
+  --color-fondo: var(--g-fondo);
+  --color-superficie: var(--g-superficie);
+  --color-senal: var(--g-senal);
+  --color-whatsapp: var(--g-whatsapp);
+  --color-enlace: var(--g-enlace);
+  --color-ok-fg: var(--g-ok-fg);
+  --color-ok-bg: var(--g-ok-bg);
+  --color-dec-fg: var(--g-dec-fg);
+  --color-dec-bg: var(--g-dec-bg);
+  --color-err-fg: var(--g-err-fg);
+  --color-err-bg: var(--g-err-bg);
+  --color-err-borde: var(--g-err-borde);
+  --color-info-fg: var(--g-info-fg);
+  --color-info-bg: var(--g-info-bg);
+  --color-neutro-bg: var(--g-neutro-bg);
+  --font-titulo: var(--font-space-grotesk), var(--g-font-titulo);
+  --font-sans: var(--font-inter), var(--g-font-texto);
+  --radius-sm: var(--g-r-sm);
+  --radius-md: var(--g-r-md);
+  --radius-lg: var(--g-r-lg);
+}
+
+html { background: var(--g-fondo); color: var(--g-asfalto); }
+body { font-family: var(--font-sans); font-size: var(--g-fs-body); line-height: var(--g-lh-body); }
+h1, h2, h3 { font-family: var(--font-titulo); }
+:focus-visible { outline: none; box-shadow: var(--g-focus); border-radius: var(--g-r-sm); }

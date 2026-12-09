@@ -1,0 +1,44 @@
+/* Tokens de diseño v0.1 (09/12/2026). Fuente: crm-autos/design/tokens.css del proyecto. */
+:root {
+  /* Color */
+  --g-asfalto: #0F1B2D;      /* texto principal, nav, botón primario */
+  --g-grafito: #3D4756;      /* texto secundario */
+  --g-niebla: #556070;       /* texto auxiliar (AA sobre blanco y sobre --g-fondo) */
+  --g-borde-fuerte: #CBD2DC; /* campos, botones secundarios */
+  --g-borde: #E2E5EA;        /* tarjetas, separadores */
+  --g-fondo: #F4F5F7;        /* lienzo del panel */
+  --g-superficie: #FFFFFF;
+  --g-senal: #F2B233;        /* acento, foco, acciones de red. Nunca como color de texto sobre blanco */
+  --g-whatsapp: #1A7346;     /* solo acciones de WhatsApp */
+  --g-enlace: #1D4ED8;
+  --g-ok-fg: #0B5E45;   --g-ok-bg: #E2F3EC;    /* verificado */
+  --g-dec-fg: #7A4E00;  --g-dec-bg: #FFF1D1;   /* declarado, avisos */
+  --g-err-fg: #9B1C1C;  --g-err-bg: #FCE8E8;   --g-err-borde: #B42318;
+  --g-info-fg: #1E3A8A; --g-info-bg: #E3ECFF;
+  --g-neutro-bg: #EEF0F3;
+
+  /* Tipografía */
+  --g-font-titulo: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --g-font-texto: Inter, system-ui, sans-serif;
+  --g-fs-caption: 12px; --g-lh-caption: 16px;
+  --g-fs-small: 14px;   --g-lh-small: 20px;
+  --g-fs-body: 16px;    --g-lh-body: 24px;
+  --g-fs-h2: 20px;      --g-lh-h2: 28px;
+  --g-fs-precio: 24px;  --g-lh-precio: 32px;
+  --g-fs-h1: 28px;      --g-lh-h1: 36px;
+  --g-fs-display: 36px; --g-lh-display: 44px;
+
+  /* Espacio (escala de 4) */
+  --g-s1: 4px; --g-s2: 8px; --g-s3: 12px; --g-s4: 16px; --g-s5: 20px;
+  --g-s6: 24px; --g-s8: 32px; --g-s10: 40px; --g-s12: 48px;
+
+  /* Radios y elevación */
+  --g-r-sm: 8px; --g-r-md: 10px; --g-r-lg: 12px; --g-r-pill: 999px;
+  --g-shadow-overlay: 0 12px 32px rgba(15, 27, 45, .18);
+
+  /* Interacción */
+  --g-touch-min: 44px;
+  --g-focus: 0 0 0 3px var(--g-senal);
+  --g-dur-rapida: 120ms; --g-dur-media: 200ms; --g-ease: cubic-bezier(.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) { :root { --g-dur-rapida: 0ms; --g-dur-media: 0ms; } }

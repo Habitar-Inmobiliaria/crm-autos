@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Nombre neutro del Worker: no depende de la marca.
+  "name": "crm-autos-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // Variables públicas (no secretas). Los secretos se cargan con
+  // `wrangler secret put SUPABASE_SERVICE_ROLE_KEY` y RESEND_API_KEY.
+  "vars": {
+    "NEXT_PUBLIC_BRAND_NAME": "Garaje"
+  }
+}
