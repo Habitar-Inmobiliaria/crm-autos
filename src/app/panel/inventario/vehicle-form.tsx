@@ -20,7 +20,12 @@ export function VehicleForm({
   const [lineId, setLineId] = useState<number | "">(defaults.lineId ?? "");
   const [versionId, setVersionId] = useState<number | "">((defaults.versionId as number) ?? "");
   const lines = useMemo(() => catalog.lines.filter((l) => l.make_id === makeId), [catalog, makeId]);
-  const versions = useMemo(() => catalog.versions.filter((v) => v.line_id === lineId), [catalog, lineId]);
+  // Si la línea ya tiene versiones reales, la genérica solo aparece para vehículos que ya la usan.
+  const versions = useMemo(() => {
+    const all = catalog.versions.filter((v) => v.line_id === lineId);
+    const real = all.filter((v) => !v.is_generic);
+    return real.length ? all.filter((v) => !v.is_generic || v.id === defaults.versionId) : all;
+  }, [catalog, lineId, defaults.versionId]);
   const e = state.errors ?? {};
   const d = (k: string) => (defaults[k] ?? "") as string;
 
@@ -41,7 +46,7 @@ export function VehicleForm({
               const id = Number(ev.target.value) || "";
               setLineId(id);
               const vs = catalog.versions.filter((v) => v.line_id === id);
-              setVersionId(vs.length === 1 ? vs[0].id : "");
+              setVersionId(vs.length === 1 && vs[0].is_generic ? vs[0].id : "");
             }}>
             <option value="">Elige…</option>
             {lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
