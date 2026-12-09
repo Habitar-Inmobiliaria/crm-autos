@@ -19,7 +19,8 @@ export const ACTIVE_ORG_COOKIE = "org";
  *   1. sesión            → /ingresar
  *   2. organización      → /bienvenida (crear) o invitación
  *   3. MFA (owner/admin) → /seguridad/mfa   (H-04; la base también lo exige)
- *   4. aceptación legal  → /legal/aceptar   (H-03)
+ *   4. textos legales cargados → /legal/no-disponible (falla cerrada)
+ *   5. aceptación legal  → /legal/aceptar   (H-03)
  * La seguridad real está en la base (RLS); esto solo enruta.
  */
 export async function requirePanelAccess() {
@@ -36,6 +37,13 @@ export async function requirePanelAccess() {
   const active = list.find((m) => m.org_id === cookieOrg) ?? list[0];
 
   if (active.needs_mfa) redirect("/seguridad/mfa");
+
+  // Falla cerrada: si falta cargar un texto legal exigido, nadie entra al panel.
+  const { data: missing, error: missingError } = await supabase.rpc("missing_legal_kinds", {
+    p_org: active.org_id,
+  });
+  if (missingError) throw missingError;
+  if (((missing as string[] | null) ?? []).length > 0) redirect("/legal/no-disponible");
 
   const { data: pending, error: pendingError } = await supabase.rpc("pending_legal_documents", {
     p_org: active.org_id,

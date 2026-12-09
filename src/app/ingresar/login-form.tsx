@@ -28,7 +28,11 @@ export function LoginForm({ next }: { next: string }) {
     setBusy(true); setError(null);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: true, captchaToken: captcha ?? undefined },
+      options: {
+        shouldCreateUser: true,
+        captchaToken: captcha ?? undefined,
+        emailRedirectTo: `${window.location.origin}/auth/confirmar?next=${encodeURIComponent(next)}`,
+      },
     });
     setBusy(false);
     if (error) return setError(friendly(error.message));
