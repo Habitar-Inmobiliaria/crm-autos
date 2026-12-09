@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Alert, Card } from "@/components/ui";
+import { Alert, ButtonLink, Card } from "@/components/ui";
 import { requirePanelAccess } from "@/lib/gate";
 
 export const metadata: Metadata = { title: "Panel" };
@@ -18,7 +18,8 @@ export default async function Page() {
       )}
       <Card>
         <h2 className="text-xl font-semibold">Inventario</h2>
-        <p className="text-grafito">Aquí vas a cargar tus vehículos. Llega en la próxima entrega.</p>
+        <p className="mb-3 text-grafito">Carga tus vehículos con fotos y mandato para compartirlos en la red.</p>
+        <ButtonLink href="/panel/inventario" variant="secondary">Ir al inventario</ButtonLink>
       </Card>
     </div>
   );

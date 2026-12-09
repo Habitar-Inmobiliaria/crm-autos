@@ -46,7 +46,22 @@ pg_restore --no-owner --clean --if-exists -d "$URL_PROYECTO_DE_PRUEBA" db.dump
 Probar la restauración **una vez antes del lanzamiento y luego cada trimestre**,
 y anotar fecha y resultado. Un respaldo que nunca se restauró no es un respaldo.
 
-## 4. Checklist antes de abrir a aliados reales
+## 4. Catálogo de versiones
+
+`scripts/importar-catalogo.mjs` carga un CSV (marca, línea, versión, años, código…) en
+`app.catalog_versions`. Es idempotente: el código identifica la versión, así que una guía
+nueva actualiza sin duplicar.
+
+```bash
+node scripts/importar-catalogo.mjs guia.csv fasecolda 2026-12 | psql "$SUPABASE_DB_URL"
+```
+
+**Solo con una fuente que tengamos derecho a usar comercialmente.** La guía de Fasecolda
+es de consulta pública gratuita en su web, pero eso no autoriza descargarla o copiarla en
+bloque para un producto; el acceso por sistema es un servicio para aseguradoras. Antes de
+importar, pedir autorización escrita a Fasecolda. No usar copias de terceros (Scribd, foros).
+
+## 5. Checklist antes de abrir a aliados reales
 
 - [ ] CI verde: pruebas de aislamiento con cada rol
 - [ ] Ninguna llave de servicio en el frontend ni en el repo
