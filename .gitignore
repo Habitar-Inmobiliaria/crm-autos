@@ -45,3 +45,5 @@ next-env.d.ts
 .wrangler/
 .dev.vars
 !.env.example
+# Valores públicos del despliegue (se incrustan en el navegador; nada secreto aquí)
+!.env.production
