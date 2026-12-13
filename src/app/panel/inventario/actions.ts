@@ -68,3 +68,12 @@ export async function deletePhoto(vehicleId: string, mediaId: string): Promise<{
   revalidatePath(`/panel/inventario/${vehicleId}`);
   return {};
 }
+
+/** Enlace corto para compartir por WhatsApp (H-10). La base valida publicación, red e identidad. */
+export async function createShareLink(vehicleId: string, mode: "con_marca" | "en_blanco"): Promise<{ code?: string; error?: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(vehicleId) || !["con_marca", "en_blanco"].includes(mode)) return { error: "Datos inválidos" };
+  const { supabase, active } = await requirePanelAccess();
+  const { data, error } = await supabase.rpc("create_share_link", { p_org: active.org_id, p_vehicle: vehicleId, p_mode: mode });
+  if (error) return { error: error.message };
+  return { code: data as string };
+}

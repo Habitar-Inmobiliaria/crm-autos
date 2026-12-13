@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Alert, Button, Field, inputClass } from "@/components/ui";
 
-export function MfaForm({ factorId: existing }: { factorId: string | null }) {
+export function MfaForm({ factorId: existing, next = "/panel" }: { factorId: string | null; next?: "/panel" | "/staff" }) {
   const router = useRouter();
   const supabase = createClient();
   const [factorId, setFactorId] = useState<string | null>(existing);
@@ -38,7 +38,7 @@ export function MfaForm({ factorId: existing }: { factorId: string | null }) {
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
     setBusy(false);
     if (error) return setError("Código incorrecto. Revisa que la hora de tu celular esté en automático.");
-    router.replace("/panel");
+    router.replace(next);
     router.refresh();
   }
 

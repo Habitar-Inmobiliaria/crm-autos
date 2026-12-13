@@ -3,13 +3,18 @@
  * El tipo se decide por los primeros bytes (firma), no por la extensión
  * ni por lo que diga el navegador.
  */
-export type Purpose = "foto" | "mandato" | "peritaje";
+export type Purpose = "foto" | "mandato" | "peritaje" | IdentityPurpose;
+export type IdentityPurpose = "rut" | "camara_comercio" | "identidad";
+export const IDENTITY_PURPOSES: IdentityPurpose[] = ["rut", "camara_comercio", "identidad"];
 
 const LIMITS: Record<Purpose, { maxBytes: number; types: Sniffed[] }> = {
   // Las fotos llegan ya comprimidas desde el navegador (≤1600 px, WebP).
   foto: { maxBytes: 3 * 1024 * 1024, types: ["image/webp", "image/jpeg", "image/png"] },
   mandato: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
   peritaje: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf"] },
+  rut: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
+  camara_comercio: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
+  identidad: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
 };
 
 export type Sniffed = "image/webp" | "image/jpeg" | "image/png" | "application/pdf";
