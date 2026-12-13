@@ -11,10 +11,17 @@ no de una persona (ver requerimientos, "Protección legal al contratar el desarr
 2. Aplicar migraciones: `supabase link` y `supabase db push`, o pegar en orden
    los archivos de `supabase/migrations/` en el editor SQL. Luego `supabase/seed.sql`
    **solo en desarrollo** (sus textos legales son borradores).
+   En producción, el panel queda bloqueado (`/legal/no-disponible`) hasta cargar los
+   textos legales definitivos: la puerta legal falla cerrada. Los documentos legales
+   no se editan ni se borran; un cambio es una versión nueva.
 3. **Settings → API → Exposed schemas:** agregar `app`. Quitar `public` si no se usa.
 4. **Auth → Providers → Email:** activar; "Confirm email" activo.
-   Plantilla "Magic Link": incluir `{{ .Token }}` (código de 6 dígitos) y el enlace
+   Supabase solo deja editar plantillas con SMTP propio (paso 7). Sin SMTP, el correo
+   por defecto trae un enlace (`?code=…`) que `/auth/confirmar` también acepta; sirve
+   para pruebas (unos 2 correos/hora y solo a miembros del equipo de Supabase).
+   Con SMTP: plantilla "Magic Link" con `{{ .Token }}` (código de 6 dígitos) y el enlace
    `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email`.
+   **Auth → URL configuration → Redirect URLs:** agregar `https://<host>/auth/confirmar**`.
 5. **Auth → MFA:** TOTP activado.
 6. **Auth → Bot and Abuse Protection:** Turnstile con la llave secreta de Cloudflare.
 7. **Auth → SMTP:** configurar Resend (el SMTP de Supabase no sirve para producción).

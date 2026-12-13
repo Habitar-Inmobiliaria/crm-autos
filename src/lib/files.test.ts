@@ -26,7 +26,9 @@ describe("validación por propósito", () => {
   it("rechaza HTML disfrazado, PDF como foto y propósitos desconocidos", () => {
     expect(validateUpload("foto", html).ok).toBe(false);
     expect(validateUpload("foto", pdf).ok).toBe(false);
-    expect(validateUpload("identidad", pdf).ok).toBe(false);
+    expect(validateUpload("consulta_runt", pdf).ok).toBe(false);
+    expect(validateUpload("identidad", pdf).ok).toBe(true);
+    expect(validateUpload("rut", html).ok).toBe(false);
     expect(validateUpload("foto", new Uint8Array()).ok).toBe(false);
   });
   it("rechaza archivos muy pesados", () => {

@@ -1,9 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { filesBucket, sha256Hex } from "@/lib/storage";
-import { PHOTO_ANGLES, storageKey, validateUpload } from "@/lib/files";
+import { IDENTITY_PURPOSES, PHOTO_ANGLES, storageKey, validateUpload, type IdentityPurpose } from "@/lib/files";
 
 const ANGLES = new Set<string>(PHOTO_ANGLES.map((a) => a.code));
+const IDENTITY_COLUMN: Record<IdentityPurpose, string> = {
+  rut: "rut_file_id", camara_comercio: "chamber_cert_file_id", identidad: "id_doc_file_id",
+};
 
 /**
  * Sube una foto o el mandato de un vehículo.
@@ -27,6 +30,10 @@ export async function POST(request: NextRequest) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = validateUpload(purpose, bytes);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+
+  if ((IDENTITY_PURPOSES as string[]).includes(check.purpose)) {
+    return uploadIdentity(supabase, user.id, String(form.get("orgId") ?? ""), check.purpose as IdentityPurpose, check.mime, bytes);
+  }
 
   const { data: vehicle } = await supabase.from("vehicles").select("id, org_id").eq("id", vehicleId).maybeSingle();
   if (!vehicle) return NextResponse.json({ error: "Vehículo no encontrado" }, { status: 404 });
@@ -55,5 +62,39 @@ export async function POST(request: NextRequest) {
         });
   if (link.error) return NextResponse.json({ error: link.error.message }, { status: 400 });
 
+  return NextResponse.json({ id: fileId });
+}
+
+/**
+ * Soportes de identidad comercial (H-02). La base exige que la identidad
+ * exista, sea editable por owner/admin con MFA y que el archivo sea de la
+ * misma organización y del tipo correcto; si no, se borra el objeto.
+ */
+async function uploadIdentity(
+  supabase: Awaited<ReturnType<typeof createClient>>, userId: string, orgId: string,
+  purpose: IdentityPurpose, mime: Parameters<typeof storageKey>[3], bytes: Uint8Array<ArrayBuffer>,
+) {
+  if (!/^[0-9a-f-]{36}$/i.test(orgId)) return NextResponse.json({ error: "Organización inválida" }, { status: 400 });
+  const { data: identity } = await supabase.from("org_identity").select("org_id").eq("org_id", orgId).maybeSingle();
+  if (!identity) return NextResponse.json({ error: "Primero guarda los datos de identificación" }, { status: 400 });
+
+  const fileId = crypto.randomUUID();
+  const key = storageKey(orgId, purpose, fileId, mime);
+  const sha256 = await sha256Hex(bytes);
+  const bucket = await filesBucket();
+  await bucket.put(key, bytes, { httpMetadata: { contentType: mime }, customMetadata: { org: orgId, sha256 } });
+
+  const { error: fileError } = await supabase.from("files").insert({
+    id: fileId, org_id: orgId, storage_key: key, mime, bytes: bytes.length, sha256, uploaded_by: userId, purpose,
+  });
+  if (fileError) {
+    await bucket.delete(key);
+    return NextResponse.json({ error: "No tienes permiso para subir archivos aquí" }, { status: 403 });
+  }
+  const { data, error } = await supabase.from("org_identity")
+    .update({ [IDENTITY_COLUMN[purpose]]: fileId }).eq("org_id", orgId).select("org_id");
+  if (error || !data?.length) {
+    return NextResponse.json({ error: error?.message ?? "Solo owner o admin puede cambiar la identidad, y no mientras está en revisión" }, { status: 403 });
+  }
   return NextResponse.json({ id: fileId });
 }

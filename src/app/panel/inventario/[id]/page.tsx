@@ -10,6 +10,8 @@ import { VehicleForm } from "../vehicle-form";
 import { updateVehicle } from "../actions";
 import { PhotoUploader } from "./photo-uploader";
 import { MandateUpload } from "./mandate-upload";
+import { SharePanel } from "./share-panel";
+import { appUrl } from "@/config/brand";
 
 export const metadata: Metadata = { title: "Vehículo" };
 
@@ -57,6 +59,15 @@ export default async function Page({ params, searchParams }: {
         <Alert tone="ok">Cumple los requisitos para publicarse en la red y la web.</Alert>
       )}
 
+      {v.visibility === "publica" && ["disponible", "separado"].includes(v.status) && (
+        <Card>
+          <h2 className="mb-1 text-xl font-semibold">Compartir ficha</h2>
+          <p className="mb-3 text-sm text-niebla">
+            Vista directa: <a className="text-enlace" href={`/vehiculo/${v.id}`} target="_blank" rel="noopener">ver ficha pública</a>
+          </p>
+          <SharePanel vehicleId={v.id} title={vehicleTitle(version, v.model_year)} appUrl={appUrl} />
+        </Card>
+      )}
       <Card>
         <h2 className="mb-3 text-xl font-semibold">Fotos</h2>
         <PhotoUploader vehicleId={v.id} photos={photos} readOnly={readOnly} />
