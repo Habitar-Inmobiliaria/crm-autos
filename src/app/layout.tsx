@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { brand } from "@/config/brand";
+import { appUrl, brand } from "@/config/brand";
 import "./globals.css";
 
 // Tipografía única de la marca (diseño v0.2): Plus Jakarta Sans, licencia OFL.
@@ -11,6 +11,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: { default: brand.name, template: `%s · ${brand.name}` },
   description: "Inventario, red de aliados y leads para compraventas y comisionistas de vehículos usados.",
   robots: { index: false, follow: false },
