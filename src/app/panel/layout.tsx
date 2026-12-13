@@ -15,8 +15,11 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-10 bg-asfalto text-white">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
           <Link href="/panel" className="font-titulo text-lg font-bold">{brand.name}<span className="text-senal">.</span></Link>
-          <nav className="flex flex-1 items-center gap-1 text-sm">
+          <nav className="flex flex-1 items-center gap-1 overflow-x-auto text-sm whitespace-nowrap">
             <Link href="/panel" className="rounded-md px-3 py-2 hover:bg-white/10">Inicio</Link>
+            <Link href="/panel/inventario" className="rounded-md px-3 py-2 hover:bg-white/10">Inventario</Link>
+            <Link href="/panel/red" className="rounded-md px-3 py-2 hover:bg-white/10">Red</Link>
+            <Link href="/panel/empresa" className="rounded-md px-3 py-2 hover:bg-white/10">Empresa</Link>
             {canManageTeam(active.role) && <Link href="/panel/equipo" className="rounded-md px-3 py-2 hover:bg-white/10">Equipo</Link>}
           </nav>
           <form action="/auth/salir" method="post">

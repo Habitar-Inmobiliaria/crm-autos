@@ -11,10 +11,17 @@ no de una persona (ver requerimientos, "Protección legal al contratar el desarr
 2. Aplicar migraciones: `supabase link` y `supabase db push`, o pegar en orden
    los archivos de `supabase/migrations/` en el editor SQL. Luego `supabase/seed.sql`
    **solo en desarrollo** (sus textos legales son borradores).
+   En producción, el panel queda bloqueado (`/legal/no-disponible`) hasta cargar los
+   textos legales definitivos: la puerta legal falla cerrada. Los documentos legales
+   no se editan ni se borran; un cambio es una versión nueva.
 3. **Settings → API → Exposed schemas:** agregar `app`. Quitar `public` si no se usa.
 4. **Auth → Providers → Email:** activar; "Confirm email" activo.
-   Plantilla "Magic Link": incluir `{{ .Token }}` (código de 6 dígitos) y el enlace
+   Supabase solo deja editar plantillas con SMTP propio (paso 7). Sin SMTP, el correo
+   por defecto trae un enlace (`?code=…`) que `/auth/confirmar` también acepta; sirve
+   para pruebas (unos 2 correos/hora y solo a miembros del equipo de Supabase).
+   Con SMTP: plantilla "Magic Link" con `{{ .Token }}` (código de 6 dígitos) y el enlace
    `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email`.
+   **Auth → URL configuration → Redirect URLs:** agregar `https://<host>/auth/confirmar**`.
 5. **Auth → MFA:** TOTP activado.
 6. **Auth → Bot and Abuse Protection:** Turnstile con la llave secreta de Cloudflare.
 7. **Auth → SMTP:** configurar Resend (el SMTP de Supabase no sirve para producción).
@@ -46,7 +53,22 @@ pg_restore --no-owner --clean --if-exists -d "$URL_PROYECTO_DE_PRUEBA" db.dump
 Probar la restauración **una vez antes del lanzamiento y luego cada trimestre**,
 y anotar fecha y resultado. Un respaldo que nunca se restauró no es un respaldo.
 
-## 4. Checklist antes de abrir a aliados reales
+## 4. Catálogo de versiones
+
+`scripts/importar-catalogo.mjs` carga un CSV (marca, línea, versión, años, código…) en
+`app.catalog_versions`. Es idempotente: el código identifica la versión, así que una guía
+nueva actualiza sin duplicar.
+
+```bash
+node scripts/importar-catalogo.mjs guia.csv fasecolda 2026-12 | psql "$SUPABASE_DB_URL"
+```
+
+**Solo con una fuente que tengamos derecho a usar comercialmente.** La guía de Fasecolda
+es de consulta pública gratuita en su web, pero eso no autoriza descargarla o copiarla en
+bloque para un producto; el acceso por sistema es un servicio para aseguradoras. Antes de
+importar, pedir autorización escrita a Fasecolda. No usar copias de terceros (Scribd, foros).
+
+## 5. Checklist antes de abrir a aliados reales
 
 - [ ] CI verde: pruebas de aislamiento con cada rol
 - [ ] Ninguna llave de servicio en el frontend ni en el repo

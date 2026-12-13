@@ -55,7 +55,7 @@ insert into app.memberships (org_id, user_id, role) values
  ('bbbbbbbb-0000-0000-0000-00000000000b', 'b1000000-0000-0000-0000-000000000001', 'owner'),
  ('cccccccc-0000-0000-0000-00000000000c', 'c1000000-0000-0000-0000-000000000001', 'owner');
 insert into app.org_identity (org_id, legal_name, doc_type, doc_number, address, city_code, phone, email, verified_at) values
- ('aaaaaaaa-0000-0000-0000-00000000000a', 'Autos A SAS', 'NIT', '900000001', 'Cra 14 # 1-1', '63001', '+573000000001', 'a@a.co', now()),
+ ('aaaaaaaa-0000-0000-0000-00000000000a', 'Autos A SAS', 'NIT', '9000000011', 'Cra 14 # 1-1', '63001', '+573000000001', 'a@a.co', now()),
  ('bbbbbbbb-0000-0000-0000-00000000000b', 'Beto Pérez',  'CC',  '1000000001', 'Cl 20 # 2-2', '63001', '+573000000002', 'b@b.co', now());
 
 insert into app.network_members (network_id, org_id, status, joined_at)
@@ -101,7 +101,7 @@ end $$;
 
 -- Escritura cruzada: crear o modificar en B debe fallar o no afectar filas.
 select tst.must_fail($$insert into app.vehicles (org_id, plate, model_year, vehicle_class, price_cop)
-  values ('bbbbbbbb-0000-0000-0000-00000000000b', 'XYZ123', 2020, 'automovil', 1000)$$, 'A crea vehículo en B');
+  values ('bbbbbbbb-0000-0000-0000-00000000000b', 'XYZ123', 2020, 'automovil', 10000000)$$, 'A crea vehículo en B');
 select tst.must_fail($$insert into app.contacts (org_id, full_name, source)
   values ('bbbbbbbb-0000-0000-0000-00000000000b', 'x', 'web')$$, 'A crea contacto en B');
 do $$ declare n int; begin
@@ -191,9 +191,9 @@ end $$;
 -- ---------------------------------------------------------------------
 reset role; select tst.act_as('c1000000-0000-0000-0000-000000000001'); set role authenticated;
 select tst.must_fail($$insert into app.vehicles (org_id, plate, model_year, vehicle_class, price_cop, status, visibility)
-  values ('cccccccc-0000-0000-0000-00000000000c', 'CCC111', 2020, 'automovil', 1000, 'disponible', 'publica')$$, 'C sin KYC publica');
+  values ('cccccccc-0000-0000-0000-00000000000c', 'CCC111', 2020, 'automovil', 10000000, 'disponible', 'publica')$$, 'C sin KYC publica');
 select tst.must_fail($$insert into app.vehicles (org_id, plate, model_year, vehicle_class, price_cop, status, visibility)
-  values ('cccccccc-0000-0000-0000-00000000000c', 'CCC112', 2020, 'automovil', 1000, 'separado', 'red')$$, 'C sin KYC publica como separado');
+  values ('cccccccc-0000-0000-0000-00000000000c', 'CCC112', 2020, 'automovil', 10000000, 'separado', 'red')$$, 'C sin KYC publica como separado');
 -- A verificado, pero sin mandato ni 8 fotos, tampoco.
 reset role; select tst.act_as('a1000000-0000-0000-0000-000000000001'); set role authenticated;
 select tst.must_fail($$update app.vehicles set visibility = 'red' where id = '0a000000-0000-0000-0000-0000000000a1'$$, 'A publica sin mandato ni fotos');

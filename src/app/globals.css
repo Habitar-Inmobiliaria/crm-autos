@@ -23,8 +23,8 @@
   --color-info-fg: var(--g-info-fg);
   --color-info-bg: var(--g-info-bg);
   --color-neutro-bg: var(--g-neutro-bg);
-  --font-titulo: var(--font-space-grotesk), var(--g-font-titulo);
-  --font-sans: var(--font-inter), var(--g-font-texto);
+  --font-titulo: var(--font-jakarta), var(--g-font-titulo);
+  --font-sans: var(--font-jakarta), var(--g-font-texto);
   --radius-sm: var(--g-r-sm);
   --radius-md: var(--g-r-md);
   --radius-lg: var(--g-r-lg);

@@ -7,6 +7,9 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Bucket PRIVADO: fotos, mandatos y documentos. Nunca se expone con dominio
+  // público; todo se sirve por /api/archivos con verificación de permisos.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "crm-autos-archivos" }],
   // Variables públicas (no secretas). Los secretos se cargan con
   // `wrangler secret put SUPABASE_SERVICE_ROLE_KEY` y RESEND_API_KEY.
   "vars": {

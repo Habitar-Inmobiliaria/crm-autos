@@ -18,8 +18,8 @@
   --g-neutro-bg: #EEF0F3;
 
   /* Tipografía */
-  --g-font-titulo: 'Space Grotesk', Inter, system-ui, sans-serif;
-  --g-font-texto: Inter, system-ui, sans-serif;
+  --g-font-titulo: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --g-font-texto: 'Plus Jakarta Sans', system-ui, sans-serif;
   --g-fs-caption: 12px; --g-lh-caption: 16px;
   --g-fs-small: 14px;   --g-lh-small: 20px;
   --g-fs-body: 16px;    --g-lh-body: 24px;
