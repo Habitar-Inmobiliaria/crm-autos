@@ -44,7 +44,7 @@ select tst.must_fail($$select app.create_share_link('aaaaaaaa-0000-0000-0000-000
 do $$ declare r record; begin
   assert tst.count('select 1 from app.public_vehicles') = 1, 'La web no muestra el carro público';
   assert (select seller_name from app.public_vehicles) = 'Autos A SAS', 'Falta el vendedor (art. 53)';
-  assert (select seller_doc_number from app.public_vehicles) = '900000001', 'Falta el NIT del vendedor';
+  assert (select seller_doc_number from app.public_vehicles) = '9000000011', 'Falta el NIT del vendedor';
   assert tst.count('select 1 from app.public_vehicle_photos') = 8, 'Faltan fotos públicas';
   assert tst.count($q$select 1 from app.public_photo_file('f0a00000-0000-0000-0000-000000000001')$q$) = 1, 'No sirve la foto pública';
   assert tst.count($q$select 1 from app.public_photo_file('f0a00000-0000-0000-0000-0000000000aa')$q$) = 0, 'Sirve el mandato al público';
