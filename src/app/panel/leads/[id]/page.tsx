@@ -10,6 +10,8 @@ import { waLink } from "@/lib/whatsapp";
 import { versionNames } from "../load";
 import { ConsentPanel, NoteForm, StageForm, SuppressForm } from "./lead-forms";
 import { PublishRequestButton } from "./matches";
+import { AppointmentActions, AppointmentForm, ContactEmailForm, EmailComposer, WhatsappComposer } from "./comms";
+import { apptStatusLabels, statusLabels } from "@/lib/integrations/messages";
 
 export const metadata: Metadata = { title: "Lead" };
 
@@ -19,10 +21,10 @@ type LeadRow = {
   id: string; org_id: string; contact_id: string; vehicle_id: string | null; stage: Stage; wants: Wants | null;
   next_action_at: string | null; lost_reason: string | null; created_at: string; anonymized_at: string | null;
   financing_entity: string | null; financing_status: string | null; financing_amount_cop: number | null; sold_price_cop: number | null;
-  contacts: { full_name: string | null; phone_e164: string | null; source: string } | null;
+  contacts: { full_name: string | null; phone_e164: string | null; email: string | null; source: string } | null;
 };
 
-const activityLabels: Record<string, string> = { nota: "Nota", llamada: "Llamada", cita: "Cita", tarea: "Tarea", cambio_etapa: "Etapa" };
+const activityLabels: Record<string, string> = { nota: "Nota", llamada: "Llamada", cita: "Cita", tarea: "Tarea", cambio_etapa: "Etapa", whatsapp: "WhatsApp", correo: "Correo" };
 
 export default async function Page({ params, searchParams }: Props) {
   const { id } = await params;
@@ -32,7 +34,7 @@ export default async function Page({ params, searchParams }: Props) {
 
   const { data: lead } = await supabase.from("leads")
     .select("id, org_id, contact_id, vehicle_id, stage, wants, next_action_at, lost_reason, created_at, anonymized_at, " +
-      "financing_entity, financing_status, financing_amount_cop, sold_price_cop, contacts(full_name, phone_e164, source)")
+      "financing_entity, financing_status, financing_amount_cop, sold_price_cop, contacts(full_name, phone_e164, email, source)")
     .eq("id", id).maybeSingle<LeadRow>();
   if (!lead || lead.anonymized_at || lead.org_id !== active.org_id) notFound();
 
@@ -45,6 +47,24 @@ export default async function Page({ params, searchParams }: Props) {
     lead.vehicle_id ? supabase.from("vehicles").select("id, model_year, price_cop, version_id, plate").eq("id", lead.vehicle_id).maybeSingle() : null,
     lead.vehicle_id ? supabase.from("network_vehicles").select("id, model_year, price_cop, version_id, org_name").eq("id", lead.vehicle_id).maybeSingle() : null,
   ]);
+  const [apptRes, msgRes, tplRes, integRes] = await Promise.all([
+    supabase.from("appointments").select("id, starts_at, ends_at, place, notes, status, google_event_id").eq("lead_id", id)
+      .order("starts_at", { ascending: false }).limit(20),
+    supabase.from("contact_messages").select("id, channel, kind, direction, subject, body, status, error, created_at, sent_by_name")
+      .eq("contact_id", lead.contact_id).order("created_at", { ascending: false }).limit(50),
+    supabase.from("whatsapp_templates").select("name, language, category, body, param_count").eq("status", "APPROVED").order("name"),
+    supabase.rpc("my_integrations", { p_org: active.org_id }).maybeSingle<{ google_email: string | null; wa_display_phone: string | null; wa_disabled: boolean | null }>(),
+  ]);
+  type Appt = { id: string; starts_at: string; ends_at: string; place: string | null; notes: string | null; status: string; google_event_id: string | null };
+  type Msg = { id: string; channel: string; kind: string; direction: string; subject: string | null; body: string | null;
+    status: string; error: string | null; created_at: string; sent_by_name: string | null };
+  const appts = (apptRes.data ?? []) as Appt[];
+  const msgs = (msgRes.data ?? []) as Msg[];
+  const templates = (tplRes.data ?? []) as { name: string; language: string; category: string; body: string; param_count: number }[];
+  const integ = integRes.data;
+  const waOn = !!integ?.wa_display_phone && !integ.wa_disabled;
+  const lastIn = msgs.find((m) => m.channel === "whatsapp" && m.direction === "entrante");
+  const windowOpenUntil = lastIn ? new Date(new Date(lastIn.created_at).getTime() + 24 * 3600_000).toISOString() : null;
   const consents = (consentsRes.data ?? []) as { purposes: string[]; channel: string; granted_at: string }[];
   const acts = (actsRes.data ?? []) as unknown as { id: string; kind: string; body: string | null; created_at: string; users: { full_name: string } | null }[];
   const own = ownRes?.data as { id: string; model_year: number; price_cop: number; version_id: number | null; plate: string } | null;
@@ -155,6 +175,63 @@ export default async function Page({ params, searchParams }: Props) {
         <h2 className="mb-3 text-lg font-semibold">Autorización de datos</h2>
         <ConsentPanel leadId={lead.id} contactId={lead.contact_id} phone={c?.phone_e164 ?? null} orgName={active.org_name}
           policyUrl={`${appUrl}/legal/aviso_privacidad`} hasNotice={!!noticeRes.data} active={consents} readOnly={readOnly} />
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold">Citas</h2>
+        {appts.length > 0 && (
+          <ul className="mb-4 flex flex-col gap-2 text-sm">
+            {appts.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-borde p-3">
+                <span>
+                  {new Date(a.starts_at).toLocaleString("es-CO", { dateStyle: "full", timeStyle: "short", timeZone: "America/Bogota" })}
+                  {a.place && <> · {a.place}</>} · {apptStatusLabels[a.status] ?? a.status}{a.google_event_id && " · en Google Calendar"}
+                  {a.notes && <span className="block text-grafito">{a.notes}</span>}
+                </span>
+                {!readOnly && a.status === "programada" && <AppointmentActions leadId={lead.id} apptId={a.id} />}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!readOnly && <AppointmentForm leadId={lead.id} googleEmail={integ?.google_email ?? null}
+          canMoveStage={["nuevo", "contactado", "buscando"].includes(lead.stage)} />}
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold">Mensajes</h2>
+        {!purposes.has("gestion_venta") && (
+          <p className="mb-3 text-sm text-grafito">Sin autorización de datos solo puedes responder por WhatsApp dentro de las 24 horas siguientes a que el cliente te escriba.</p>
+        )}
+        {!readOnly && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-2 font-semibold">WhatsApp</h3>
+              {waOn ? <WhatsappComposer leadId={lead.id} windowOpenUntil={windowOpenUntil} templates={templates} />
+                : <p className="text-sm text-niebla">Tu empresa aún no conecta la API de WhatsApp. Mientras tanto usa el botón “Escribir por WhatsApp”.</p>}
+            </div>
+            <div>
+              <h3 className="mb-2 font-semibold">Correo</h3>
+              {c?.email ? <><p className="mb-2 text-sm text-grafito">Para {c.email}</p><EmailComposer leadId={lead.id} /></>
+                : <ContactEmailForm leadId={lead.id} contactId={lead.contact_id} />}
+            </div>
+          </div>
+        )}
+        {msgs.length > 0 && (
+          <ol className="mt-5 flex flex-col gap-2">
+            {msgs.map((m) => (
+              <li key={m.id} className={`max-w-[85%] rounded-lg p-3 text-sm ${m.direction === "entrante" ? "self-start bg-fondo" : "self-end bg-info-bg"}`}>
+                <p className="text-xs text-niebla">
+                  {m.channel === "email" ? "Correo" : "WhatsApp"}{m.kind === "comercial" && " · comercial"} ·{" "}
+                  {new Date(m.created_at).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" })}
+                  {m.direction === "saliente" && <> · {statusLabels[m.status] ?? m.status}{m.sent_by_name && ` · ${m.sent_by_name}`}</>}
+                </p>
+                {m.subject && <p className="font-semibold">{m.subject}</p>}
+                <p className="whitespace-pre-wrap">{m.body}</p>
+                {m.error && <p className="text-xs text-err-fg">{m.error}</p>}
+              </li>
+            ))}
+          </ol>
+        )}
       </Card>
 
       <Card>

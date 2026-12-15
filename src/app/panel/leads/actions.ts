@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePanelAccess } from "@/lib/gate";
+import { deleteGoogleEventsForContact } from "@/lib/integrations/store";
 import {
   financingStatusLabels, leadDbError, newLeadSchema, parseVehicleRef, purposeLabels, stages, wantsSchema,
   type Purpose, type Stage,
@@ -144,6 +145,9 @@ export async function suppressContact(contactId: string, _: FormState, formData:
   const notes = String(formData.get("notes") ?? "").trim().slice(0, 500) || null;
   if (!isUuid(contactId) || !["whatsapp", "llamada", "presencial", "email"].includes(channel)) return { errors: { form: "Datos inválidos" } };
   const { supabase } = await requirePanelAccess();
+  // Solo si el usuario puede ver el contacto (RLS); luego borra eventos de Google.
+  const { data: visible } = await supabase.from("contacts").select("id").eq("id", contactId).maybeSingle();
+  if (visible) await deleteGoogleEventsForContact(contactId).catch(() => {});
   const { error } = await supabase.rpc("anonymize_contact", { p_contact: contactId, p_channel: channel, p_notes: notes });
   if (error) return { errors: { form: leadDbError(error) } };
   refresh();
