@@ -34,6 +34,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <p className="mb-4 text-sm text-niebla">
           {active.org_name} · {roleLabels[active.role]}
           {support && <> · <a className="text-enlace underline" href={support} target="_blank" rel="noopener">Soporte por WhatsApp</a></>}
+          {" · "}<Link className="text-enlace underline" href="/panel/sugerencias">Sugerir una funcionalidad</Link>
         </p>
         {children}
       </div>

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Button, Card, inputClass } from "@/components/ui";
 import { requireStaff } from "@/lib/staff";
 import { cityName, docTypeLabel } from "@/lib/public-vehicle";
-import { reviewIdentity, reviewNetwork, suspendOrg } from "./actions";
+import { reviewIdentity, reviewNetwork, suspendOrg, updateSuggestion } from "./actions";
+import { suggestionCategories, suggestionStatus } from "@/lib/suggestions";
 import { networkStatusLabels } from "@/lib/allies";
 
 export const metadata: Metadata = { title: "Revisión (staff)" };
@@ -29,6 +30,13 @@ export default async function Page() {
   const { data: net } = await supabase.rpc("staff_network_queue");
   const network = (net ?? []) as { org_id: string; display_name: string; kind: string; kyc_status: string; status: string; requested_at: string | null; invited_by: string | null }[];
   const netPending = network.filter((n) => n.status === "pendiente");
+  const { data: sug } = await supabase.from("feature_suggestions")
+    .select("id, category, title, body, status, staff_note, created_at, organizations(display_name)")
+    .order("created_at", { ascending: false }).limit(100);
+  const suggestions = (sug ?? []) as unknown as {
+    id: string; category: keyof typeof suggestionCategories; title: string; body: string;
+    status: keyof typeof suggestionStatus; staff_note: string | null; created_at: string; organizations: { display_name: string } | null;
+  }[];
   const verified = rows.filter((r) => r.verified_at);
 
   return (
@@ -96,6 +104,29 @@ export default async function Page() {
             En la red: {network.filter((n) => n.status !== "pendiente").map((n) => `${n.display_name} (${networkStatusLabels[n.status] ?? n.status})`).join(", ")}
           </p>
         )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">Sugerencias ({suggestions.filter((x) => x.status === "recibida").length} nuevas)</h2>
+        {suggestions.length === 0 && <p className="text-niebla">Aún no hay sugerencias.</p>}
+        {suggestions.map((x) => (
+          <details key={x.id} className="rounded-lg border border-borde bg-superficie p-4" open={x.status === "recibida"}>
+            <summary className="cursor-pointer">
+              <strong>{x.title}</strong>{" "}
+              <span className="text-sm text-niebla">· {x.organizations?.display_name} · {suggestionCategories[x.category]} · {suggestionStatus[x.status]}</span>
+            </summary>
+            <p className="mt-2 whitespace-pre-line text-sm text-grafito">{x.body}</p>
+            <form action={updateSuggestion} className="mt-3 flex flex-col gap-2">
+              <input type="hidden" name="id" value={x.id} />
+              <select name="status" defaultValue={x.status} className={inputClass} aria-label="Estado">
+                {Object.entries(suggestionStatus).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <textarea name="note" rows={2} defaultValue={x.staff_note ?? ""} maxLength={1000}
+                aria-label="Respuesta para el aliado" placeholder="Respuesta que verá el aliado (opcional)" className={`${inputClass} py-2`} />
+              <div><Button variant="secondary">Guardar</Button></div>
+            </form>
+          </details>
+        ))}
       </section>
 
       <section className="flex flex-col gap-3">
