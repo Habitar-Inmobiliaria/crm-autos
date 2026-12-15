@@ -2,10 +2,9 @@
 -- No son carros reales: placas DEM00X, descripción que lo dice y fotos ilustradas
 -- marcadas "FOTO DE MUESTRA". Borrar antes de operar con clientes reales:
 --   delete from app.vehicles where plate like 'DEM00_' and description like 'VEHÍCULO DE MUESTRA%';
-with org as (select m.org_id id, u.id usr
-               from app.users u join app.memberships m on m.user_id = u.id and m.role = 'owner'
-               join app.organizations o on o.id = m.org_id
-              where u.email = 'garaje.devos@gmail.com' and o.display_name ilike 'rally cars'),
+with org as (select m.org_id id, m.user_id usr
+               from app.memberships m join app.organizations o on o.id = m.org_id
+              where m.role = 'owner' and o.display_name ilike 'rally cars'),
 d(make, line, plate, yr, cls, color, km, price, zone, feats) as (values
   ('Mazda','3','DEM001',2021,'automovil','Rojo',38000,86000000,'Norte','["Cámara de reversa","Pantalla táctil","Control crucero"]'),
   ('Chevrolet','Onix','DEM002',2022,'automovil','Gris',25000,62000000,'Centro','["Aire acondicionado","Bluetooth","Sensores de parqueo"]'),
