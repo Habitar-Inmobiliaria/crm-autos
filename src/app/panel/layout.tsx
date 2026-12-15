@@ -21,6 +21,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <Link href="/panel/red" className="rounded-md px-3 py-2 hover:bg-white/10">Red</Link>
             <Link href="/panel/empresa" className="rounded-md px-3 py-2 hover:bg-white/10">Empresa</Link>
             {canManageTeam(active.role) && <Link href="/panel/equipo" className="rounded-md px-3 py-2 hover:bg-white/10">Equipo</Link>}
+            {canManageTeam(active.role) && <Link href="/panel/exportar" className="rounded-md px-3 py-2 hover:bg-white/10">Exportar</Link>}
           </nav>
           <form action="/auth/salir" method="post">
             <button className="min-h-11 rounded-md px-3 text-sm hover:bg-white/10">Salir</button>
