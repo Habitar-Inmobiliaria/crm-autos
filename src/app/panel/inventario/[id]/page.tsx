@@ -12,6 +12,7 @@ import { PhotoUploader } from "./photo-uploader";
 import { MandateUpload } from "./mandate-upload";
 import { SharePanel } from "./share-panel";
 import { appUrl } from "@/config/brand";
+import { ticketKindLabels, ticketStatusLabels, type TicketKind, type TicketStatus } from "@/lib/tickets";
 
 export const metadata: Metadata = { title: "Vehículo" };
 
@@ -27,10 +28,13 @@ export default async function Page({ params, searchParams }: {
     .select("*, catalog_versions(id, name, is_generic, line_id, catalog_lines(id, make_id, name, catalog_makes(name))), vehicle_media(id, file_id, kind, angle, sort_order)")
     .eq("id", id).maybeSingle();
   if (!v) notFound();
-  const [catalog, { data: blockers }] = await Promise.all([
+  const [catalog, { data: blockers }, { data: ticketRows }] = await Promise.all([
     loadCatalog(supabase),
     supabase.rpc("publish_blockers", { p_vehicle: id }),
+    supabase.from("tickets").select("id, code, kind, title, status").eq("vehicle_id", id)
+      .order("created_at", { ascending: false }).limit(20),
   ]);
+  const tickets = (ticketRows ?? []) as { id: string; code: string; kind: TicketKind; title: string; status: TicketStatus }[];
 
   const readOnly = active.role === "solo_lectura";
   const version = v.catalog_versions as (CatalogJoin & { id: number; catalog_lines: { id: number; make_id: number } }) | null;
@@ -68,6 +72,26 @@ export default async function Page({ params, searchParams }: {
           <SharePanel vehicleId={v.id} title={vehicleTitle(version, v.model_year)} appUrl={appUrl} />
         </Card>
       )}
+      <Card>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">Trámites</h2>
+          {!readOnly && (
+            <Link className="text-sm font-semibold text-enlace" href={`/panel/tickets/nuevo?vehiculo=${v.id}`}>Crear ticket</Link>
+          )}
+        </div>
+        {tickets.length === 0 ? (
+          <p className="text-sm text-grafito">Sin trámites. Crea un ticket cuando arranque el traspaso, la documentación o un peritaje.</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {tickets.map((t) => (
+              <li key={t.id}>
+                <Link className="text-enlace underline" href={`/panel/tickets/${t.id}`}>{t.code} · {t.title}</Link>
+                <span className="text-niebla"> · {ticketKindLabels[t.kind]} · {ticketStatusLabels[t.status]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <Card>
         <h2 className="mb-3 text-xl font-semibold">Fotos</h2>
         <PhotoUploader vehicleId={v.id} photos={photos} readOnly={readOnly} />
