@@ -1,6 +1,7 @@
 import { brand } from "@/config/brand";
 import { formatCop, vehicleClasses } from "@/lib/vehicles";
 import { waLink } from "@/lib/whatsapp";
+import { ShareButtons } from "./share-buttons";
 import {
   cityName, docTypeLabel, featureList, photoUrl, publicTitle,
   type PublicPhoto, type PublicVehicle,
@@ -9,7 +10,7 @@ import {
 const km = (n: number | null) => (n == null ? "—" : `${new Intl.NumberFormat("es-CO").format(n)} km`);
 
 /**
- * Ficha pública móvil (H-11). Server Component sin JavaScript propio.
+ * Ficha pública móvil (H-11). Server Component; solo los botones de compartir usan JS.
  * `contact` es a quién escribe el comprador: quien compartió con su marca
  * o, si no, el vendedor. El vendedor (art. 53) se muestra siempre.
  */
@@ -98,6 +99,11 @@ export function VehicleSheet({ vehicle: v, photos, contact, pageUrl, branded = t
           </ul>
         </section>
       )}
+
+      <section className="flex flex-col gap-2 px-4">
+        <h2 className="text-lg font-semibold">Compartir</h2>
+        <ShareButtons url={pageUrl} title={`${title} · ${formatCop(v.price_cop)}`} compact />
+      </section>
 
       {/* Ley 1480 de 2011, arts. 50 y 53: identidad de quien vende. */}
       <section className="mx-4 flex flex-col gap-1 rounded-lg border border-borde p-4 text-sm">

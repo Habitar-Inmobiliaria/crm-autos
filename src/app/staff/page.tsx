@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Button, Card, inputClass } from "@/components/ui";
 import { requireStaff } from "@/lib/staff";
 import { cityName, docTypeLabel } from "@/lib/public-vehicle";
-import { reviewIdentity, suspendOrg } from "./actions";
+import { reviewIdentity, reviewNetwork, suspendOrg } from "./actions";
+import { networkStatusLabels } from "@/lib/allies";
 
 export const metadata: Metadata = { title: "Revisión (staff)" };
 
@@ -25,11 +26,14 @@ export default async function Page() {
     .order("submitted_at", { ascending: true });
   const rows = (data ?? []) as Row[];
   const queue = rows.filter((r) => r.submitted_at && !r.verified_at);
+  const { data: net } = await supabase.rpc("staff_network_queue");
+  const network = (net ?? []) as { org_id: string; display_name: string; kind: string; kyc_status: string; status: string; requested_at: string | null; invited_by: string | null }[];
+  const netPending = network.filter((n) => n.status === "pendiente");
   const verified = rows.filter((r) => r.verified_at);
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6">
-      <h1 className="text-[28px] leading-9 font-bold">Revisión de identidades</h1>
+      <h1 className="text-[28px] leading-9 font-bold">Revisión de staff</h1>
       <p className="text-sm text-grafito">
         Antes de aprobar: compara la razón social y el NIT con el RUT y la cámara de comercio (menos de 90 días),
         confirma que el representante coincide con el documento y que la dirección existe. Toda decisión queda en auditoría.
@@ -63,6 +67,35 @@ export default async function Page() {
             </form>
           </Card>
         ))}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">Solicitudes para entrar a la red ({netPending.length})</h2>
+        <p className="text-sm text-grafito">Solo se aprueba con la identidad comercial verificada. Rechazar exige un motivo que verá el aliado.</p>
+        {netPending.length === 0 && <p className="text-niebla">No hay solicitudes.</p>}
+        {netPending.map((n) => (
+          <Card key={n.org_id}>
+            <p className="text-lg font-semibold">{n.display_name} <span className="text-sm text-niebla">({n.kind})</span></p>
+            <p className="text-sm text-grafito">
+              Identidad: <strong>{n.kyc_status}</strong> · Pidió el {n.requested_at?.slice(0, 10) ?? "—"}
+              {n.invited_by && <> · Invitado por {n.invited_by}</>}
+            </p>
+            <form action={reviewNetwork} className="mt-3 flex flex-col gap-2">
+              <input type="hidden" name="org" value={n.org_id} />
+              <label className="text-sm font-semibold" htmlFor={`r-${n.org_id}`}>Motivo (obligatorio si rechazas)</label>
+              <textarea id={`r-${n.org_id}`} name="note" rows={2} className={`${inputClass} py-2`} />
+              <div className="flex gap-2">
+                <Button name="decision" value="aprobar" disabled={n.kyc_status !== "verificado"}>Aprobar ingreso</Button>
+                <Button name="decision" value="rechazar" variant="secondary">Rechazar con motivo</Button>
+              </div>
+            </form>
+          </Card>
+        ))}
+        {network.length > netPending.length && (
+          <p className="text-sm text-niebla">
+            En la red: {network.filter((n) => n.status !== "pendiente").map((n) => `${n.display_name} (${networkStatusLabels[n.status] ?? n.status})`).join(", ")}
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">

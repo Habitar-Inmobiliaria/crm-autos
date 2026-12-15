@@ -30,6 +30,8 @@ export async function POST(request: NextRequest) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = validateUpload(purpose, bytes);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+  // Los soportes de trámite van ligados a un ticket: tienen su propia ruta.
+  if (check.purpose === "documento_tramite") return NextResponse.json({ error: "Tipo de archivo no permitido" }, { status: 400 });
 
   if ((IDENTITY_PURPOSES as string[]).includes(check.purpose)) {
     return uploadIdentity(supabase, user.id, String(form.get("orgId") ?? ""), check.purpose as IdentityPurpose, check.mime, bytes);

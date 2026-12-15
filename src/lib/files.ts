@@ -3,7 +3,10 @@
  * El tipo se decide por los primeros bytes (firma), no por la extensión
  * ni por lo que diga el navegador.
  */
-export type Purpose = "foto" | "mandato" | "peritaje" | IdentityPurpose;
+export type Purpose = "foto" | "mandato" | "peritaje" | "documento_tramite" | IdentityPurpose;
+/** Soportes que se suben a un ítem de ticket (por /api/tickets/soporte, nunca por /api/archivos). */
+export const TICKET_PURPOSES = ["documento_tramite", "peritaje"] as const;
+export type TicketPurpose = (typeof TICKET_PURPOSES)[number];
 export type IdentityPurpose = "rut" | "camara_comercio" | "identidad";
 export const IDENTITY_PURPOSES: IdentityPurpose[] = ["rut", "camara_comercio", "identidad"];
 
@@ -12,6 +15,7 @@ const LIMITS: Record<Purpose, { maxBytes: number; types: Sniffed[] }> = {
   foto: { maxBytes: 3 * 1024 * 1024, types: ["image/webp", "image/jpeg", "image/png"] },
   mandato: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
   peritaje: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf"] },
+  documento_tramite: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
   rut: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
   camara_comercio: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
   identidad: { maxBytes: 10 * 1024 * 1024, types: ["application/pdf", "image/jpeg", "image/png", "image/webp"] },
