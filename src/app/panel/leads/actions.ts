@@ -108,7 +108,7 @@ export async function addNote(id: string, _: FormState, formData: FormData): Pro
   return { ok: "Guardado" };
 }
 
-export async function recordConsent(id: string, _: FormState, formData: FormData): Promise<FormState> {
+export async function recordConsent(target: "lead" | "contact", id: string, _: FormState, formData: FormData): Promise<FormState> {
   const purposes = formData.getAll("purposes").map(String).filter((p): p is Purpose => p in purposeLabels);
   const evidence = String(formData.get("evidence") ?? "").trim();
   const channel = String(formData.get("channel") ?? "whatsapp");
@@ -117,9 +117,11 @@ export async function recordConsent(id: string, _: FormState, formData: FormData
   if (evidence.length < 2) return { errors: { evidence: "Pega lo que respondió el cliente o describe cómo aceptó" } };
   if (!["whatsapp", "llamada", "presencial", "email"].includes(channel)) return { errors: { channel: "Canal inválido" } };
   const { supabase } = await requirePanelAccess();
-  const { error } = await supabase.rpc("record_lead_consent", { p_lead: id, p_purposes: purposes, p_channel: channel, p_evidence: evidence });
+  const { error } = target === "lead"
+    ? await supabase.rpc("record_lead_consent", { p_lead: id, p_purposes: purposes, p_channel: channel, p_evidence: evidence })
+    : await supabase.rpc("record_contact_consent", { p_contact: id, p_purposes: purposes, p_channel: channel, p_evidence: evidence });
   if (error) return { errors: { form: leadDbError(error) } };
-  refresh(id);
+  if (target === "lead") refresh(id); else { refresh(); revalidatePath(`/panel/contactos/${id}`); }
   return { ok: "Autorización registrada" };
 }
 
@@ -129,6 +131,7 @@ export async function revokeConsent(contactId: string, channel: string): Promise
   const { error } = await supabase.rpc("revoke_contact_consents", { p_contact: contactId, p_channel: channel });
   if (error) return { error: leadDbError(error) };
   refresh();
+  revalidatePath(`/panel/contactos/${contactId}`);
   return {};
 }
 

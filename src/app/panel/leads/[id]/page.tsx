@@ -80,6 +80,7 @@ export default async function Page({ params, searchParams }: Props) {
             {stageLabels[lead.stage]} · llegó por {sourceLabels[c?.source as Source] ?? c?.source} el{" "}
             {new Date(lead.created_at).toLocaleDateString("es-CO")}
             {c?.phone_e164 && <> · {c.phone_e164}</>}
+            {" · "}<Link className="text-enlace underline" href={`/panel/contactos/${lead.contact_id}`}>Ver contacto y comunicaciones</Link>
           </p>
         </div>
         {c?.phone_e164 && (

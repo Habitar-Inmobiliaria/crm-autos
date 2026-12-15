@@ -129,9 +129,22 @@ export function isOverdue(iso: string | null | undefined, now = Date.now()) {
   return !!iso && new Date(iso).getTime() < now;
 }
 
+export const blockReasons: Record<string, string> = {
+  canal_no_autorizado: "el cliente no autorizó este canal para ofertas",
+  sin_autorizacion_habeas_data: "el cliente no autorizó recibir ofertas",
+  domingo_o_festivo: "no se envían ofertas domingos ni festivos",
+  fuera_de_horario_sabado: "los sábados solo de 8:00 a. m. a 3:00 p. m.",
+  fuera_de_horario: "entre semana solo de 7:00 a. m. a 7:00 p. m.",
+  limite_semanal_canal: "ya se le envió una oferta por este canal en los últimos 7 días",
+};
+
 /** Mensajes de error de la base en lenguaje del asesor. */
 export function leadDbError(e: { code?: string; message: string }): string {
   if (e.code === "42501") return "Tu rol no permite hacer este cambio";
+  if (e.code === "P2300") {
+    const reason = e.message.split(": ").pop() ?? "";
+    return `No se puede registrar como oferta enviada (Ley 2300): ${blockReasons[reason] ?? reason}`;
+  }
   if (e.code === "P0001" || e.code === "P1581" || e.code === "22023") return e.message;
   return "No pudimos guardar. Intenta de nuevo o escribe a soporte.";
 }

@@ -113,12 +113,13 @@ export function StageForm({ id, stage, initial, wants, nextActionAt, financing, 
 
 const channels = { whatsapp: "WhatsApp", llamada: "Llamada", presencial: "En persona", email: "Correo" };
 
-export function ConsentPanel({ leadId, contactId, phone, orgName, policyUrl, hasNotice, active, readOnly }: {
-  leadId: string; contactId: string; phone: string | null; orgName: string; policyUrl: string; hasNotice: boolean;
+export function ConsentPanel({ target = "lead", leadId, contactId, phone, orgName, policyUrl, hasNotice, active, readOnly }: {
+  target?: "lead" | "contact"; leadId?: string; contactId: string; phone: string | null; orgName: string; policyUrl: string; hasNotice: boolean;
   active: { purposes: string[]; channel: string; granted_at: string }[]; readOnly: boolean;
 }) {
   const [purposes, setPurposes] = useState<Purpose[]>(["gestion_venta", "contacto_comercial"]);
-  const [state, action, pending] = useActionState<FormState, FormData>(recordConsent.bind(null, leadId), {});
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    recordConsent.bind(null, target, target === "lead" ? leadId! : contactId), {});
   const [revokeErr, setRevokeErr] = useState<string | null>(null);
   const [revoking, startRevoke] = useTransition();
   const notice = useMemo(() => privacyNotice({ orgName, policyUrl, purposes }), [orgName, policyUrl, purposes]);
@@ -227,6 +228,7 @@ export function NoteForm({ id }: { id: string }) {
 
 export function SuppressForm({ contactId }: { contactId: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(suppressContact.bind(null, contactId), {});
+  // Borra los datos en todos los leads y comunicaciones del contacto.
   const e = state.errors ?? {};
   return (
     <form action={action} className="flex flex-col gap-3" noValidate>
