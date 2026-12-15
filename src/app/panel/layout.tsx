@@ -20,6 +20,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <Link href="/panel/inventario" className="rounded-md px-3 py-2 hover:bg-white/10">Inventario</Link>
             <Link href="/panel/tickets" className="rounded-md px-3 py-2 hover:bg-white/10">Trámites</Link>
             <Link href="/panel/red" className="rounded-md px-3 py-2 hover:bg-white/10">Red</Link>
+            <Link href="/panel/estadisticas" className="rounded-md px-3 py-2 hover:bg-white/10">Estadísticas</Link>
             <Link href="/panel/aliados" className="rounded-md px-3 py-2 hover:bg-white/10">Aliados</Link>
             <Link href="/panel/empresa" className="rounded-md px-3 py-2 hover:bg-white/10">Empresa</Link>
             {canManageTeam(active.role) && <Link href="/panel/equipo" className="rounded-md px-3 py-2 hover:bg-white/10">Equipo</Link>}
