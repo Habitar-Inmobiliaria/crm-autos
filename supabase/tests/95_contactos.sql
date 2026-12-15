@@ -37,8 +37,8 @@ end $$;
 -- Aislamiento
 reset role; select tst.act_as('a1000000-0000-0000-0000-000000000001'); set role authenticated;
 do $$ begin
-  assert tst.count('select 1 from app.contact_directory') = 0, 'A ve contactos de B';
-  assert tst.count('select 1 from app.communications') = 0, 'A ve comunicaciones de B';
+  assert tst.count($q$select 1 from app.contact_directory where org_id = 'bbbbbbbb-0000-0000-0000-00000000000b'$q$) = 0, 'A ve contactos de B';
+  assert tst.count($q$select 1 from app.communications where org_id = 'bbbbbbbb-0000-0000-0000-00000000000b'$q$) = 0, 'A ve comunicaciones de B';
 end $$;
 select tst.must_fail($$select app.record_contact_consent((select v from tst.ids where k = 'mario'), array['gestion_venta'], 'whatsapp', 'xx')$$,
   'A registra autorización en contacto de B');

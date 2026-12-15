@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Coincidencias con aliados. Parte del estado de 80_leads.sql:
 -- A tiene una camioneta 2020 de $80M en la red; B un automóvil 2019 de $45M
--- en la red; C (otra red) un automóvil 2018 de $30M.
+-- en la red; C (misma red desde 80_aliados) un automóvil 2018 de $30M;
+-- F (otra red, creada en 80_leads) una camioneta 2021 de $70M.
 -- =====================================================================
 \set QUIET on
 set client_min_messages = warning;
@@ -15,18 +16,18 @@ update app.leads set stage = 'buscando', next_action_at = now() + interval '2 da
 do $$
 declare l uuid := (select v from tst.ids where k = 'lead2');
 begin
-  assert tst.count(format('select 1 from app.lead_matches(%L)', l)) = 1, 'Debía calzar la camioneta de A (precio dentro del 5 %)';
+  assert tst.count(format('select 1 from app.lead_matches(%L)', l)) = 1, 'Debía calzar solo la camioneta de A (precio dentro del 5 %), nunca la de F';
   assert (select org_id from app.lead_matches(l)) = 'aaaaaaaa-0000-0000-0000-00000000000a', 'Coincidencia equivocada';
   assert (select matches from app.lead_match_counts('bbbbbbbb-0000-0000-0000-00000000000b') where lead_id = l) = 1, 'Conteo del tablero';
 end $$;
 
--- Un automóvil: calza el propio de B, nunca el de C (otra red), y sin duplicarse.
+-- Un automóvil: calza el propio de B (sin duplicarse) y el de C.
 update app.leads set wants = '{"tipo":"automovil"}' where id = (select v from tst.ids where k = 'lead2');
 do $$
 declare l uuid := (select v from tst.ids where k = 'lead2');
 begin
-  assert tst.count(format('select 1 from app.lead_matches(%L)', l)) = 1, 'Debía calzar solo el carro propio de B';
-  assert (select is_own from app.lead_matches(l)), 'El carro propio debía marcarse como propio';
+  assert tst.count(format('select 1 from app.lead_matches(%L)', l)) = 2, 'Debían calzar el carro propio de B y el de C';
+  assert tst.count(format('select 1 from app.lead_matches(%L) where is_own', l)) = 1, 'El carro propio debía salir una sola vez y como propio';
 end $$;
 
 update app.leads set wants = '{"tipo":"camioneta","anio_min":2019,"notas":"Se llama Mario"}' where id = (select v from tst.ids where k = 'lead2');
@@ -50,13 +51,13 @@ select app.mark_request_viewed((select v from tst.ids where k = 'req'), 'aaaaaaa
 select tst.must_fail($$select app.mark_request_viewed((select v from tst.ids where k = 'req'), 'bbbbbbbb-0000-0000-0000-00000000000b')$$,
   'A marca vistas a nombre de B');
 
--- C (otra red) no ve nada.
-reset role; select tst.act_as('c1000000-0000-0000-0000-000000000001'); set role authenticated;
+-- F (otra red) no ve nada aunque su camioneta calce.
+reset role; select tst.act_as('f1000000-0000-0000-0000-000000000001'); set role authenticated;
 do $$ begin
-  assert tst.count($q$select 1 from app.request_matches_for_me('cccccccc-0000-0000-0000-00000000000c')$q$) = 0, 'C ve pedidos de otra red';
+  assert tst.count($q$select 1 from app.request_matches_for_me('ffffffff-0000-0000-0000-00000000000f')$q$) = 0, 'F ve pedidos de otra red';
 end $$;
-select tst.must_fail($$select app.mark_request_viewed((select v from tst.ids where k = 'req'), 'cccccccc-0000-0000-0000-00000000000c')$$,
-  'C abre pedidos de otra red');
+select tst.must_fail($$select app.mark_request_viewed((select v from tst.ids where k = 'req'), 'ffffffff-0000-0000-0000-00000000000f')$$,
+  'F abre pedidos de otra red');
 
 -- B ve quién abrió su pedido.
 reset role; select tst.act_as('b1000000-0000-0000-0000-000000000001'); set role authenticated;

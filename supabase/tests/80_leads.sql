@@ -25,7 +25,7 @@ do $$ begin
   assert tst.count($q$select 1 from app.lead_activities where kind = 'cambio_etapa'$q$) = 1, 'No registró la etapa inicial';
 end $$;
 select tst.must_fail($$select app.create_lead('bbbbbbbb-0000-0000-0000-00000000000b', 'X', '+573001110000', 'whatsapp',
-  '0c000000-0000-0000-0000-0000000000c1')$$, 'lead con carro de una red ajena');
+  '0f000000-0000-0000-0000-0000000000f1')$$, 'lead con carro de una red ajena');
 select tst.must_fail($$select app.create_lead('bbbbbbbb-0000-0000-0000-00000000000b', 'X', '3001110000', 'whatsapp')$$,
   'teléfono sin formato internacional');
 select tst.must_fail($$select app.create_lead('aaaaaaaa-0000-0000-0000-00000000000a', 'X', '+573001110000', 'whatsapp')$$,
