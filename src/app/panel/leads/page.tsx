@@ -98,7 +98,7 @@ export default async function Page({ searchParams }: Props) {
         </nav>
       )}
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && asList ? (
         <Card>
           <p className="text-grafito">
             {closed ? "Aún no hay leads cerrados." : stageFilter ? "No hay leads en esta etapa."
@@ -144,7 +144,12 @@ export default async function Page({ searchParams }: Props) {
           </table>
         </div>
       ) : (
-        <Kanban key={cards.map((c) => c.id + c.stage).join()} cards={cards} readOnly={readOnly} />
+        <>
+          {rows.length === 0 && (
+            <p className="text-sm text-grafito">Aún no hay leads. Cuando alguien te escriba por un carro, usa “Registrar lead” y aparecerá en Nuevo.</p>
+          )}
+          <Kanban key={cards.map((c) => c.id + c.stage).join()} cards={cards} readOnly={readOnly} />
+        </>
       )}
     </div>
   );
