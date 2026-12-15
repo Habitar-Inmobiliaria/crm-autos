@@ -36,3 +36,15 @@ export async function reviewNetwork(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/staff");
 }
+
+export async function updateSuggestion(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!UUID.test(id) || !["recibida", "en_estudio", "planeada", "hecha", "descartada"].includes(status)) return;
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("staff_update_suggestion", {
+    p_id: id, p_status: status, p_note: String(formData.get("note") ?? "").slice(0, 1000) || null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/staff");
+}
