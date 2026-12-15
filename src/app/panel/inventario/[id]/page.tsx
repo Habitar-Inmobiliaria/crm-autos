@@ -11,6 +11,7 @@ import { updateVehicle } from "../actions";
 import { PhotoUploader } from "./photo-uploader";
 import { MandateUpload } from "./mandate-upload";
 import { SharePanel } from "./share-panel";
+import { RuntCheck } from "./runt-check";
 import { appUrl } from "@/config/brand";
 
 export const metadata: Metadata = { title: "Vehículo" };
@@ -75,6 +76,11 @@ export default async function Page({ params, searchParams }: {
       <Card>
         <h2 className="mb-3 text-xl font-semibold">Soporte de propiedad o mandato</h2>
         <MandateUpload vehicleId={v.id} fileId={v.sale_mandate_file_id} readOnly={readOnly} />
+      </Card>
+      <Card>
+        <h2 className="mb-1 text-xl font-semibold">Consultar RUNT y SIMIT</h2>
+        <p className="mb-3 text-sm text-niebla">Consulta manual en las páginas oficiales. Solo tú ves este bloque.</p>
+        <RuntCheck plate={v.plate} />
       </Card>
       {!readOnly && (
         <Card>
