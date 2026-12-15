@@ -3,7 +3,7 @@
 --
 -- Cada organización paga un plan que incluye N usuarios (3 al arrancar);
 -- desde el N+1 paga cupos adicionales. Todo precio y plazo se edita desde
--- /staff, nunca en el código. Garaje lleva su propio libro: planes,
+-- /staff, nunca en el código. La plataforma lleva su propio libro: planes,
 -- estado por organización, cobros, pagos, ajustes y avisos de la pasarela.
 --
 -- Reglas que protegen al aliado:

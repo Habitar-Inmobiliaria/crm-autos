@@ -109,7 +109,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <label className="text-sm">IVA (%)<input name="iva_rate" type="number" step="0.01" min={0} max={30} defaultValue={Number(s.iva_rate) * 100} className={small} /></label>
               <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="prices_include_iva" defaultChecked={s.prices_include_iva} /> Los precios incluyen IVA</label>
               <label className="text-sm sm:col-span-2">Texto del IVA cuando es 0 %<input name="iva_label" defaultValue={s.iva_label} className={small} /></label>
-              <p className="text-xs text-niebla sm:col-span-3">Así lo verá el aliado: “{ivaText(s)}”. Confirma con el contador si Garaje está excluido de IVA (art. 476 num. 21 ET) antes de cobrar.</p>
+              <p className="text-xs text-niebla sm:col-span-3">Así lo verá el aliado: “{ivaText(s)}”. Confirma con el contador si la suscripción está excluida de IVA (art. 476 num. 21 ET) antes de cobrar.</p>
               <div><Button variant="secondary">Guardar parámetros</Button></div>
             </form>
           </Card>
