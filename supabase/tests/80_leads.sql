@@ -72,6 +72,7 @@ do $$ begin
   assert (select has_consent and can_market from app.lead_board), 'La autorización no se refleja en el tablero';
   assert (select authorized from app.contact_channel_authorizations), 'No autorizó el canal WhatsApp';
   assert tst.count($q$select 1 from app.lead_activities where kind = 'cambio_etapa'$q$) = 3, 'Bitácora de etapas incompleta';
+  assert tst.count($q$select 1 from app.lead_stage_events where to_stage = 'financiacion' and from_stage = 'buscando'$q$) = 1, 'Historial de etapas incompleto';
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -82,6 +83,7 @@ do $$ begin
   assert tst.count('select 1 from app.lead_board') = 0, 'A ve el lead de B';
   assert tst.count('select 1 from app.lead_activities') = 0, 'A ve la bitácora de B';
   assert tst.count('select 1 from app.data_subject_requests') = 0, 'A ve solicitudes de B';
+  assert tst.count('select 1 from app.lead_stage_events') = 0, 'A ve el historial de B';
 end $$;
 select tst.must_fail($$select app.anonymize_contact((select contact_id from app.leads limit 1), 'whatsapp')$$, 'A suprime datos de B');
 select tst.must_fail($$select app.record_lead_consent((select v from tst.ids where k = 'lead1'), array['gestion_venta'], 'whatsapp', 'x y')$$,

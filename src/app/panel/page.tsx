@@ -17,6 +17,11 @@ export default async function Page() {
         </Alert>
       )}
       <Card>
+        <h2 className="text-xl font-semibold">Leads</h2>
+        <p className="mb-3 text-grafito">Registra a quien te escribe por WhatsApp y síguelo por el embudo hasta la venta.</p>
+        <ButtonLink href="/panel/leads" variant="secondary">Ir al embudo</ButtonLink>
+      </Card>
+      <Card>
         <h2 className="text-xl font-semibold">Inventario</h2>
         <p className="mb-3 text-grafito">Carga tus vehículos con fotos y mandato para compartirlos en la red.</p>
         <ButtonLink href="/panel/inventario" variant="secondary">Ir al inventario</ButtonLink>

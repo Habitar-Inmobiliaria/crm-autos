@@ -37,6 +37,7 @@ alter table app.leads
   add column if not exists financing_entity   text,
   add column if not exists financing_status   text,
   add column if not exists financing_amount_cop bigint,
+  add column if not exists sold_price_cop     bigint,
   add column if not exists anonymized_at      timestamptz;
 
 alter table app.leads drop constraint if exists leads_financing_status_chk;
@@ -45,6 +46,27 @@ alter table app.leads add constraint leads_financing_status_chk
 alter table app.leads drop constraint if exists leads_financing_amount_chk;
 alter table app.leads add constraint leads_financing_amount_chk
   check (financing_amount_cop is null or financing_amount_cop > 0);
+
+alter table app.leads drop constraint if exists leads_sold_price_chk;
+alter table app.leads add constraint leads_sold_price_chk check (sold_price_cop is null or sold_price_cop > 0);
+
+-- Historial estructurado de etapas (para métricas de conversión; sin datos personales).
+create table if not exists app.lead_stage_events (
+  id          bigserial primary key,
+  lead_id     uuid not null references app.leads(id) on delete cascade,
+  org_id      uuid not null references app.organizations(id),
+  from_stage  app.lead_stage,
+  to_stage    app.lead_stage not null,
+  user_id     uuid references app.users(id),
+  changed_at  timestamptz not null default now()
+);
+create index if not exists ix_lead_stage_events on app.lead_stage_events(org_id, changed_at);
+alter table app.lead_stage_events enable row level security;
+alter table app.lead_stage_events force row level security;
+grant select on app.lead_stage_events to authenticated;
+drop policy if exists lse_read on app.lead_stage_events;
+create policy lse_read on app.lead_stage_events for select to authenticated
+  using (org_id in (select app.my_org_ids()));
 
 create index if not exists ix_leads_contact on app.leads(contact_id);
 create index if not exists ix_leads_followup on app.leads(org_id, next_action_at) where anonymized_at is null;
@@ -100,6 +122,7 @@ begin
   end if;
 
   if new.stage::text <> 'perdido' then new.lost_reason := null; end if;
+  if new.stage::text <> 'vendido' then new.sold_price_cop := null; end if;
   new.updated_at := now();
   return new;
 end $$;
@@ -116,6 +139,8 @@ begin
     values (new.id, 'cambio_etapa',
             case when tg_op = 'INSERT' then new.stage::text else old.stage::text || ' → ' || new.stage::text end,
             app.current_user_id());
+    insert into app.lead_stage_events (lead_id, org_id, from_stage, to_stage, user_id)
+    values (new.id, new.org_id, case when tg_op = 'UPDATE' then old.stage end, new.stage, app.current_user_id());
   end if;
   return null;
 end $$;
