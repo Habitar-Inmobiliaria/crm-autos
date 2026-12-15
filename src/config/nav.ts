@@ -42,6 +42,7 @@ export const panelNav: NavGroup[] = [
     items: [
       { href: "/panel/empresa", label: "Empresa", icon: "empresa" },
       { href: "/panel/equipo", label: "Equipo", icon: "equipo", onlyManagers: true },
+      { href: "/panel/facturacion", label: "Facturación", icon: "facturacion" },
     ],
   },
 ];

@@ -29,6 +29,10 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 2. Invitaciones
 -- ---------------------------------------------------------------------
+-- A compra cupos adicionales para que caben las invitaciones de esta prueba
+-- (el límite de cupos se prueba en 97_cobro.sql).
+reset role;
+update app.org_billing set extra_seats = 10 where org_id = 'aaaaaaaa-0000-0000-0000-00000000000a';
 create temp table tok (name text primary key, token text);
 grant all on tok to authenticated;
 

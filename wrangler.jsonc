@@ -12,7 +12,11 @@
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "crm-autos-archivos" }],
   // Variables públicas (no secretas). Los secretos se cargan con
   // `wrangler secret put SUPABASE_SERVICE_ROLE_KEY` y RESEND_API_KEY.
+  // Wompi: WOMPI_ENV va aquí ("sandbox" o "production"). WOMPI_PUBLIC_KEY,
+  // WOMPI_INTEGRITY_SECRET y WOMPI_EVENTS_SECRET se cargan como secretos del
+  // Worker (un deploy borra las variables de texto puestas en el panel).
   "vars": {
-    "NEXT_PUBLIC_BRAND_NAME": "Garaje"
+    "NEXT_PUBLIC_BRAND_NAME": "Garaje",
+    "WOMPI_ENV": "sandbox"
   }
 }
