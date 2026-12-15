@@ -24,7 +24,14 @@ export default async function Page({ searchParams }: Props) {
   const { data, error } = await q;
   if (error) throw error;
   const rows = (data ?? []) as BoardRow[];
-  const names = await versionNames(supabase, rows.map((r) => r.vehicle_version_id));
+  const [names, countsRes, reqRes] = await Promise.all([
+    versionNames(supabase, rows.map((r) => r.vehicle_version_id)),
+    closed ? null : supabase.rpc("lead_match_counts", { p_org: active.org_id }),
+    closed ? null : supabase.rpc("request_matches_for_me", { p_org: active.org_id }),
+  ]);
+  const matchCount = new Map(((countsRes?.data ?? []) as { lead_id: string; matches: number }[]).map((c) => [c.lead_id, Number(c.matches)]));
+  const pendingRequests = new Set(((reqRes?.data ?? []) as { request_id: string; viewed_at: string | null }[])
+    .filter((r) => !r.viewed_at).map((r) => r.request_id)).size;
   const readOnly = active.role === "solo_lectura";
   const overdue = rows.filter((r) => isOverdue(r.next_action_at)).length;
   const noConsent = rows.filter((r) => !r.has_consent).length;
@@ -50,6 +57,11 @@ export default async function Page({ searchParams }: Props) {
             </span>
           )}
         </p>
+        {(matchCount.get(r.id) ?? 0) > 0 && (
+          <Link href={`/panel/leads/${r.id}`} className="self-start rounded-full bg-ok-bg px-2 py-0.5 text-xs font-semibold text-ok-fg">
+            {matchCount.get(r.id)} {matchCount.get(r.id) === 1 ? "carro coincide" : "carros coinciden"}
+          </Link>
+        )}
         {!r.has_consent && <p className="text-xs font-medium text-dec-fg">Sin autorización de datos</p>}
         {!closed && (
           <div className="flex items-start gap-2">
@@ -77,6 +89,12 @@ export default async function Page({ searchParams }: Props) {
         </div>
       </div>
 
+      {pendingRequests > 0 && (
+        <Alert tone="info">
+          {pendingRequests === 1 ? "Un pedido de la red calza" : `${pendingRequests} pedidos de la red calzan`} con tu inventario.{" "}
+          <Link href="/panel/leads/pedidos" className="font-semibold underline">Ver pedidos</Link>
+        </Alert>
+      )}
       {suprimido && <Alert tone="ok">Datos suprimidos. Quedó constancia de la solicitud del titular.</Alert>}
       {!closed && (overdue > 0 || noConsent > 0) && (
         <Alert tone="aviso">

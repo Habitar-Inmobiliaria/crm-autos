@@ -146,3 +146,23 @@ export async function suppressContact(contactId: string, _: FormState, formData:
   refresh();
   redirect("/panel/leads?suprimido=1");
 }
+
+/** Publica en la red lo que busca el cliente, sin sus datos. */
+export async function publishRequest(leadId: string): Promise<{ error?: string }> {
+  if (!isUuid(leadId)) return { error: "Lead inválido" };
+  const { supabase } = await requirePanelAccess();
+  const { error } = await supabase.rpc("publish_lead_request", { p_lead: leadId });
+  if (error) return { error: leadDbError(error) };
+  refresh(leadId);
+  return {};
+}
+
+/** Abrir un pedido de otro aliado deja constancia (no elusión). */
+export async function openRequest(requestId: string): Promise<{ error?: string }> {
+  if (!isUuid(requestId)) return { error: "Pedido inválido" };
+  const { supabase, active } = await requirePanelAccess();
+  const { error } = await supabase.rpc("mark_request_viewed", { p_request: requestId, p_org: active.org_id });
+  if (error) return { error: leadDbError(error) };
+  revalidatePath("/panel/leads/pedidos");
+  return {};
+}

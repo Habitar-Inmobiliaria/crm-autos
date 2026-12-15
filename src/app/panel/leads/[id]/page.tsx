@@ -9,6 +9,7 @@ import { formatCop, vehicleTitle } from "@/lib/vehicles";
 import { waLink } from "@/lib/whatsapp";
 import { versionNames } from "../load";
 import { ConsentPanel, NoteForm, StageForm, SuppressForm } from "./lead-forms";
+import { PublishRequestButton } from "./matches";
 
 export const metadata: Metadata = { title: "Lead" };
 
@@ -49,7 +50,21 @@ export default async function Page({ params, searchParams }: Props) {
   const own = ownRes?.data as { id: string; model_year: number; price_cop: number; version_id: number | null; plate: string } | null;
   const net = netRes?.data as { id: string; model_year: number; price_cop: number; version_id: number | null; org_name: string } | null;
   const veh = own ?? net;
-  const names = await versionNames(supabase, [veh?.version_id ?? null]);
+  const searching = lead.stage === "buscando" && !!lead.wants;
+  type Match = { vehicle_id: string; org_id: string; org_name: string; is_own: boolean; version_id: number | null;
+    model_year: number; price_cop: number; ally_commission_pct: number | null; ally_commission_fixed_cop: number | null };
+  const [matchRes, reqRes, alliesRes] = searching
+    ? await Promise.all([
+        supabase.rpc("lead_matches", { p_lead: id }),
+        supabase.from("lead_request_views").select("request_id, summary, expires_at, viewed_at, viewer_name").eq("lead_id", id),
+        supabase.from("network_allies").select("org_id, phone"),
+      ])
+    : [null, null, null];
+  const matches = (matchRes?.data ?? []) as Match[];
+  const reqViews = (reqRes?.data ?? []) as { request_id: string; summary: string; expires_at: string; viewed_at: string | null; viewer_name: string | null }[];
+  const liveRequest = reqViews.find((r) => new Date(r.expires_at) > new Date());
+  const allyPhone = new Map(((alliesRes?.data ?? []) as { org_id: string; phone: string }[]).map((a) => [a.org_id, a.phone]));
+  const names = await versionNames(supabase, [veh?.version_id ?? null, ...matches.map((m) => m.version_id)]);
   const purposes = new Set(consents.flatMap((c) => c.purposes));
   const readOnly = active.role === "solo_lectura";
   const c = lead.contacts;
@@ -89,6 +104,44 @@ export default async function Page({ params, searchParams }: Props) {
           <p className="text-niebla">Sin carro definido. Si no lo tienes, pásalo a Buscándole carro y anota qué busca.</p>
         )}
       </Card>
+
+      {searching && (
+        <Card>
+          <h2 className="mb-1 text-lg font-semibold">Coincidencias ({matches.length})</h2>
+          <p className="mb-3 text-sm text-grafito">Carros disponibles que calzan con: {wantsSummary(lead.wants)}.</p>
+          {matches.length > 0 && (
+            <ul className="mb-4 flex flex-col gap-2">
+              {matches.map((m) => {
+                const t = vehicleTitle(names.get(m.version_id ?? -1) ?? null, m.model_year);
+                const commission = m.ally_commission_pct != null ? `${m.ally_commission_pct} % de comisión`
+                  : m.ally_commission_fixed_cop != null ? `${formatCop(m.ally_commission_fixed_cop)} de comisión` : null;
+                const phone = allyPhone.get(m.org_id);
+                return (
+                  <li key={m.vehicle_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-borde p-3 text-sm">
+                    <span>
+                      {m.is_own ? <Link className="text-enlace underline" href={`/panel/inventario/${m.vehicle_id}`}>{t}</Link> : t}
+                      {" · "}{formatCop(m.price_cop)} · {m.is_own ? "tu inventario" : m.org_name}{commission && ` · ${commission}`}
+                    </span>
+                    {!m.is_own && phone && (
+                      <a href={waLink(`Hola, soy de ${active.org_name}. Tengo un cliente para el ${t} de ${formatCop(m.price_cop)} que tienes en la red.`, phone)}
+                        target="_blank" rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center rounded-md bg-whatsapp px-3 font-semibold text-white">Escribir al aliado</a>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {liveRequest ? (
+            <div className="text-sm text-grafito">
+              <p>Pedido publicado en la red: “{liveRequest.summary}” (vence {new Date(liveRequest.expires_at).toLocaleDateString("es-CO")}).</p>
+              {reqViews.filter((r) => r.request_id === liveRequest.request_id && r.viewed_at).map((r) => (
+                <p key={r.viewer_name}>Lo abrió {r.viewer_name ?? "un aliado"} el {new Date(r.viewed_at!).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}.</p>
+              ))}
+            </div>
+          ) : !readOnly && <PublishRequestButton leadId={lead.id} published={false} />}
+        </Card>
+      )}
 
       <Card>
         <h2 id="etapa" className="mb-3 text-lg font-semibold">Etapa</h2>

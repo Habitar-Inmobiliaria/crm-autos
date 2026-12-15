@@ -5,6 +5,8 @@ import {
   financingStatusLabels, lostReasons, privacyNotice, purposeLabels, stageLabels, stages,
   type Purpose, type Stage, type Wants,
 } from "@/lib/leads";
+import { cities } from "@/lib/cities";
+import { vehicleClasses } from "@/lib/vehicles";
 import { waLink } from "@/lib/whatsapp";
 import { addNote, moveLead, recordConsent, revokeConsent, suppressContact, type FormState } from "../actions";
 
@@ -39,12 +41,22 @@ export function StageForm({ id, stage, initial, wants, nextActionAt, financing, 
         <fieldset className="grid gap-4 rounded-md border border-borde p-3 sm:grid-cols-3">
           <legend className="px-1 text-sm font-semibold">Qué busca (sin datos personales: esto puede ir a la red)</legend>
           {e.wants && <p role="alert" className="text-sm text-err-fg sm:col-span-3">{e.wants}</p>}
-          <Field label="Tipo"><input name="w_tipo" defaultValue={w.tipo ?? ""} placeholder="Camioneta, sedán…" className={inputClass} /></Field>
-          <Field label="Marca"><input name="w_marca" defaultValue={w.marca ?? ""} className={inputClass} /></Field>
+          <Field label="Tipo">
+            <select name="w_tipo" defaultValue={w.tipo ?? ""} className={inputClass}>
+              <option value="">Cualquiera</option>
+              {Object.entries(vehicleClasses).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+          <Field label="Marca" hint="Como aparece en el catálogo, ej. Mazda"><input name="w_marca" defaultValue={w.marca ?? ""} className={inputClass} /></Field>
           <Field label="Año desde"><input name="w_anio_min" type="number" inputMode="numeric" defaultValue={w.anio_min ?? ""} className={inputClass} /></Field>
           <Field label="Precio máximo"><input name="w_precio_max" type="number" inputMode="numeric" defaultValue={w.precio_max ?? ""} className={inputClass} /></Field>
-          <Field label="Ciudad"><input name="w_ciudad" defaultValue={w.ciudad ?? ""} className={inputClass} /></Field>
-          <Field label="Detalles"><input name="w_notas" defaultValue={w.notas ?? ""} placeholder="Automática, 4x4…" className={inputClass} /></Field>
+          <Field label="Ciudad">
+            <select name="w_ciudad" defaultValue={w.ciudad ?? ""} className={inputClass}>
+              <option value="">Cualquiera</option>
+              {Object.entries(cities).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </Field>
+          <Field label="Detalles (solo para ti)" hint="No sale a la red."><input name="w_notas" defaultValue={w.notas ?? ""} placeholder="Automática, 4x4…" className={inputClass} /></Field>
         </fieldset>
       )}
 

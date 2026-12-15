@@ -29,9 +29,13 @@ describe("nuevo lead", () => {
 
 describe("criterios de búsqueda", () => {
   it("quita vacíos y resume", () => {
-    const w = wantsSchema.parse({ tipo: "Camioneta", marca: "", anio_min: "2018", precio_max: "90000000", ciudad: "Armenia" });
-    expect(w).toEqual({ tipo: "Camioneta", anio_min: 2018, precio_max: 90000000, ciudad: "Armenia" });
+    const w = wantsSchema.parse({ tipo: "camioneta", marca: "", anio_min: "2018", precio_max: "90000000", ciudad: "63001" });
+    expect(w).toEqual({ tipo: "camioneta", anio_min: 2018, precio_max: 90000000, ciudad: "63001" });
     expect(wantsSummary(w)).toBe("Camioneta · 2018 en adelante · hasta $90.000.000 · Armenia");
+  });
+  it("rechaza tipos y ciudades fuera de lista", () => {
+    expect(wantsSchema.safeParse({ tipo: "nave" }).success).toBe(false);
+    expect(wantsSchema.safeParse({ ciudad: "Armenia" }).success).toBe(false);
   });
 });
 

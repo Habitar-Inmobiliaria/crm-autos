@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { cities } from "./cities";
 import { mobileCoSchema } from "./validation";
+import { vehicleClasses } from "./vehicles";
 
 /** Orden del embudo acordado (15 dic 2026). Las etapas se pueden saltar. */
 export const stages = [
@@ -81,11 +83,11 @@ export const newLeadSchema = z.object({
 
 /** Criterios de búsqueda: sin datos personales, porque pueden ir a la red. */
 export const wantsSchema = z.object({
-  tipo: optionalText(40),
+  tipo: z.enum(Object.keys(vehicleClasses) as [string, ...string[]]).optional().or(z.literal("").transform(() => undefined)),
   marca: optionalText(60),
   anio_min: z.coerce.number().int().min(1950).max(2100).optional().or(z.literal("").transform(() => undefined)),
   precio_max: z.coerce.number().int().positive().optional().or(z.literal("").transform(() => undefined)),
-  ciudad: optionalText(60),
+  ciudad: z.string().refine((c) => c in cities, "Ciudad inválida").optional().or(z.literal("").transform(() => undefined)),
   notas: optionalText(300),
 }).transform((w) => Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined)));
 
@@ -94,10 +96,10 @@ export type Wants = { tipo?: string; marca?: string; anio_min?: number; precio_m
 export function wantsSummary(w: Wants | null | undefined): string {
   if (!w) return "";
   const parts = [
-    w.tipo, w.marca,
+    w.tipo ? (vehicleClasses as Record<string, string>)[w.tipo] ?? w.tipo : undefined, w.marca,
     w.anio_min ? `${w.anio_min} en adelante` : undefined,
     w.precio_max ? `hasta $${new Intl.NumberFormat("es-CO").format(w.precio_max)}` : undefined,
-    w.ciudad,
+    w.ciudad ? cities[w.ciudad] ?? w.ciudad : undefined,
   ].filter(Boolean);
   return parts.join(" · ");
 }

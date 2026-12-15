@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
+import { cities } from "@/lib/cities";
 
 export type PublicVehicle = {
   id: string; org_id: string; model_year: number; vehicle_class: string; color: string | null;
@@ -45,9 +46,6 @@ export function publicTitle(v: Pick<PublicVehicle, "make_name" | "line_name" | "
 }
 
 /** Municipios de la red inicial (DIVIPOLA). */
-const cities: Record<string, string> = {
-  "63001": "Armenia", "63130": "Calarcá", "63470": "Montenegro", "63190": "Circasia",
-};
 export const cityName = (code: string | null | undefined) => (code && cities[code]) || code || "";
 
 export const docTypeLabel: Record<string, string> = {
