@@ -3,9 +3,13 @@ import { brand } from "@/config/brand";
 import { requirePanelAccess, canManageTeam } from "@/lib/gate";
 import { roleLabels } from "@/lib/validation";
 import { waLink } from "@/lib/whatsapp";
+import { billingStatusLabels, type BillingStatus } from "@/lib/billing";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const { active, user } = await requirePanelAccess();
+  const { active, user, supabase } = await requirePanelAccess();
+  const { data: billing } = await supabase.from("org_billing").select("status").eq("org_id", active.org_id).maybeSingle();
+  const billingStatus = (billing?.status ?? null) as BillingStatus | null;
+  const billingWarning = billingStatus && ["en_gracia", "solo_lectura", "suspendida", "cancelada"].includes(billingStatus);
   const support = brand.supportWhatsapp
     ? waLink(`Hola, soy ${user.email} de ${active.org_name} y necesito ayuda con ${brand.name}.`, brand.supportWhatsapp)
     : null;
@@ -26,6 +30,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <Link href="/panel/aliados" className="rounded-md px-3 py-2 hover:bg-white/10">Aliados</Link>
             <Link href="/panel/empresa" className="rounded-md px-3 py-2 hover:bg-white/10">Empresa</Link>
             {canManageTeam(active.role) && <Link href="/panel/equipo" className="rounded-md px-3 py-2 hover:bg-white/10">Equipo</Link>}
+            <Link href="/panel/facturacion" className="rounded-md px-3 py-2 hover:bg-white/10">Facturación</Link>
           </nav>
           <form action="/auth/salir" method="post">
             <button className="min-h-11 rounded-md px-3 text-sm hover:bg-white/10">Salir</button>
@@ -38,6 +43,14 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           {support && <> · <a className="text-enlace underline" href={support} target="_blank" rel="noopener">Soporte por WhatsApp</a></>}
           {" · "}<Link className="text-enlace underline" href="/panel/sugerencias">Sugerir una funcionalidad</Link>
         </p>
+        {billingWarning && (
+          <div role="status" className="mb-4 rounded-md bg-dec-bg px-3 py-2.5 text-sm text-dec-fg">
+            Cuenta: <strong>{billingStatusLabels[billingStatus!]}</strong>.{" "}
+            {billingStatus === "en_gracia" ? "Tienes un pago vencido; paga pronto para no pasar a solo lectura." :
+              "Puedes ver y exportar tus datos, pero no crear ni editar."}{" "}
+            <Link className="underline" href="/panel/facturacion">Ir a facturación</Link>
+          </div>
+        )}
         {children}
       </div>
     </div>
