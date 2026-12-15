@@ -19,7 +19,7 @@ export function messageDbError(e: { code?: string; message: string }): string {
 }
 
 export const statusLabels: Record<string, string> = {
-  en_cola: "En cola", enviado: "Enviado", entregado: "Entregado", leido: "Leído", fallido: "Falló", recibido: "Recibido",
+  en_cola: "En cola", enviado: "Enviado", entregado: "Entregado", leido: "Leído", fallido: "Falló", recibido: "Recibido", registrado: "Registrado a mano",
 };
 
 export const apptStatusLabels: Record<string, string> = {

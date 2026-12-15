@@ -136,6 +136,7 @@ export const blockReasons: Record<string, string> = {
   fuera_de_horario_sabado: "los sábados solo de 8:00 a. m. a 3:00 p. m.",
   fuera_de_horario: "entre semana solo de 7:00 a. m. a 7:00 p. m.",
   limite_semanal_canal: "ya se le envió una oferta por este canal en los últimos 7 días",
+  limite_semanal: "ya se le envió una oferta en los últimos 7 días (por cualquier canal)",
 };
 
 /** Mensajes de error de la base en lenguaje del asesor. */

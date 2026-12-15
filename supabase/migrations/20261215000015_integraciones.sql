@@ -1,7 +1,7 @@
 -- =====================================================================
--- 0014 · Integraciones: Google Calendar (citas), correo y WhatsApp Cloud API
+-- 0015 · Integraciones: Google Calendar (citas), correo y WhatsApp Cloud API
 --
--- Depende de 0010 (leads). Principios:
+-- Depende de 0010 (leads) y 0014 (contactos: direction, summary, lead_id). Principios:
 -- 1. Credenciales (refresh token de Google, token de WhatsApp) se guardan
 --    CIFRADAS por la app (AES-GCM, llave en un secreto del Worker) y ningún
 --    rol de usuario puede leer las columnas cifradas: solo service_role.
@@ -68,16 +68,35 @@ alter table app.communications drop constraint if exists comm_direction_chk;
 alter table app.communications add constraint comm_direction_chk check (direction in ('saliente','entrante'));
 alter table app.communications drop constraint if exists comm_status_chk;
 alter table app.communications add constraint comm_status_chk
-  check (status in ('en_cola','enviado','entregado','leido','fallido','recibido'));
+  check (status in ('en_cola','enviado','entregado','leido','fallido','recibido','registrado'));
 create unique index if not exists ux_comm_provider on app.communications(channel, provider_msg_id) where provider_msg_id is not null;
 create index if not exists ix_comm_contact on app.communications(contact_id, created_at desc);
 create index if not exists ix_comm_lead on app.communications(lead_id, created_at desc);
 
--- Nadie escribe mensajes a mano: solo queue_message (usuarios) y el servidor.
--- Así no se puede "disfrazar" un mensaje comercial de servicio para saltar la Ley 2300.
-drop policy if exists communications_insert on app.communications;
+-- Los usuarios pueden REGISTRAR a mano una comunicación que ya pasó (llamada,
+-- WhatsApp desde el celular; módulo de contactos, 0014), pero no fingir un envío
+-- por la plataforma: todo insert directo queda 'registrado', sin cuerpo ni id
+-- del proveedor. Los envíos reales solo salen de queue_message (security definer,
+-- corre como dueño) y del servidor. Nadie edita mensajes.
+create or replace function app.trg_communications_manual() returns trigger
+language plpgsql as $$
+begin
+  if current_user in ('authenticated', 'anon') then
+    new.status := 'registrado';
+    new.provider_msg_id := null;
+    new.template_code := null;
+    new.body := null;
+    new.subject := null;
+    new.to_address := null;
+    new.error := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists communications_manual on app.communications;
+create trigger communications_manual before insert on app.communications
+  for each row execute function app.trg_communications_manual();
 drop policy if exists communications_update on app.communications;
-revoke insert, update, delete on app.communications from authenticated;
+revoke update, delete on app.communications from authenticated;
 
 -- ---------------------------------------------------------------------
 -- 3. Credenciales cifradas (solo service_role)
@@ -473,6 +492,7 @@ declare
 begin
   if new.lead_id is null then return null; end if;
   if new.direction = 'entrante' and tg_op = 'INSERT' then
+    if new.status = 'registrado' then return null; end if;   -- los registros manuales ya los ve el asesor
     v_text := 'Recibido: ' || coalesce(left(new.body, 280), '');
   elsif new.direction = 'saliente' and new.status = 'enviado'
         and (tg_op = 'INSERT' or old.status = 'en_cola') then
@@ -495,7 +515,7 @@ create or replace function app.trg_contacts_redact() returns trigger
 language plpgsql security definer set search_path = app, extensions, public, pg_temp as $$
 begin
   if new.deleted_at is not null and old.deleted_at is null then
-    update app.communications set body = null, subject = null, to_address = null where contact_id = new.id;
+    update app.communications set body = null, subject = null, to_address = null, summary = null where contact_id = new.id;
     update app.appointments set notes = null, place = null
      where lead_id in (select id from app.leads where contact_id = new.id);
   end if;
@@ -507,7 +527,8 @@ create trigger contacts_redact after update of deleted_at on app.contacts
 
 -- Vista de conversación para la ficha del lead (RLS del que consulta).
 create or replace view app.contact_messages with (security_invoker = true) as
-select m.id, m.org_id, m.contact_id, m.lead_id, m.channel, m.kind, m.direction, m.subject, m.body,
+select m.id, m.org_id, m.contact_id, m.lead_id, m.channel, m.kind, m.direction, m.subject,
+       coalesce(m.body, m.summary) as body,
        m.status, m.error, m.template_code, m.created_at, m.sent_at, u.full_name as sent_by_name
   from app.communications m
   left join app.users u on u.id = m.sent_by;

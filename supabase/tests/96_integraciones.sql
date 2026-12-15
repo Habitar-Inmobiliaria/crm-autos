@@ -28,8 +28,15 @@ do $$ begin
     'B ve la integración de A';
   assert tst.count('select 1 from app.whatsapp_templates') = 2, 'B no ve sus plantillas';
 end $$;
-select tst.must_fail($$insert into app.communications (org_id, contact_id, channel, kind)
-  select org_id, contact_id, 'email', 'servicio' from app.leads limit 1$$, 'insertar mensajes a mano');
+-- Un registro manual no puede hacerse pasar por un envío de la plataforma.
+insert into app.communications (org_id, contact_id, channel, kind, direction, summary, provider_msg_id, status, body, sent_by)
+select org_id, contact_id, 'whatsapp', 'servicio', 'saliente', 'Le escribí desde el celular', 'wamid.FALSO', 'leido', 'falso',
+       'b1000000-0000-0000-0000-000000000001' from app.leads where org_id = 'bbbbbbbb-0000-0000-0000-00000000000b' limit 1;
+do $$ begin
+  assert (select status = 'registrado' and provider_msg_id is null and body is null from app.communications
+           where summary = 'Le escribí desde el celular'), 'El registro manual fingió un envío';
+end $$;
+select tst.must_fail($$update app.communications set status = 'enviado'$$, 'editar mensajes');
 
 -- Lead nuevo con correo, sin autorización.
 insert into tst.ids values ('ilead', app.create_lead('bbbbbbbb-0000-0000-0000-00000000000b',
@@ -170,4 +177,4 @@ do $$ begin
   assert tst.count($q$select 1 from app.appointments where place is not null or notes is not null$q$) = 0, 'Quedaron datos de la cita';
 end $$;
 
-\echo '✔ 95_integraciones: OK'
+\echo '✔ 96_integraciones: OK'

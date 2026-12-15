@@ -1,6 +1,6 @@
 # Integraciones: Google Calendar, correo y WhatsApp Cloud API
 
-Migración `20261215000014_integraciones.sql` (depende de `0010` leads). Pantalla: `/panel/integraciones`.
+Migración `20261215000015_integraciones.sql` (depende de `0010` leads y `0014` contactos). Pantalla: `/panel/integraciones`.
 En la ficha del lead: tarjetas **Citas** y **Mensajes**; todo lo enviado y recibido entra a la **Bitácora**.
 
 ## Cómo está armado
@@ -11,7 +11,7 @@ En la ficha del lead: tarjetas **Citas** y **Mensajes**; todo lo enviado y recib
 | Correo | Resend desde el dominio de la plataforma, `Reply-To` = correo del asesor | `gmail.send` es sensible (no restringido) pero leer respuestas exigiría `gmail.readonly`/`modify` (restringidos, CASA anual). Así no tocamos el buzón de nadie. |
 | WhatsApp | Cloud API directa de Meta, una cuenta por empresa (`app.whatsapp_accounts`), webhook único que enruta por `phone_number_id` | Sin BSP ni mensualidad. Cada aliado es el responsable de sus datos y de su número. |
 | Credenciales | Cifradas AES-256-GCM en la app (`INTEGRATIONS_ENC_KEY`), atadas al dueño (AAD) | Las tablas no tienen permisos para usuarios: solo `service_role`. |
-| Envíos | Siempre por `app.queue_message`: la base aprueba o bloquea ANTES de llamar al proveedor | Ley 1581 (autorización), Ley 2300 (horario, una vez por semana entre todos los canales), ventana de 24 h de Meta. No se puede insertar en `communications` a mano. |
+| Envíos | Siempre por `app.queue_message`: la base aprueba o bloquea ANTES de llamar al proveedor | Ley 1581 (autorización), Ley 2300 (horario, una vez por semana entre todos los canales), ventana de 24 h de Meta. Un insert directo en `communications` (registro manual del módulo de contactos) queda como `registrado`: no puede fingir un envío. |
 | Entrantes | Webhook firmado (`X-Hub-Signature-256`), idempotente por `wamid` | Meta reintenta; no se duplica. |
 | Autorización por WhatsApp | Al primer mensaje de alguien sin autorización se responde el aviso de privacidad con 3 botones | Evidencia = `wamid` + texto del botón + versión del aviso. |
 | Opt-out | `BAJA`/`STOP`/`No autorizo` cierra el canal y deja constancia en `data_subject_requests` | Política de Meta y art. 8 lit. e Ley 1581. |
@@ -28,7 +28,7 @@ En la ficha del lead: tarjetas **Citas** y **Mensajes**; todo lo enviado y recib
 ## Puesta en marcha (orden)
 
 1. **Llave de cifrado**: `openssl rand -base64 32` → `wrangler secret put INTEGRATIONS_ENC_KEY`. Guardarla también en el gestor de contraseñas.
-2. **Migración** `0014` en Supabase prod (después de `0010`).
+2. **Migración** `0015` en Supabase prod (después de `0010` y `0014`).
 3. **Google** (Cloud Console, proyecto nuevo con la cuenta de la plataforma):
    1. Habilitar Google Calendar API.
    2. Pantalla de consentimiento: externa; nombre, logo, correo de soporte, dominio autorizado, enlaces a inicio y política de privacidad.
